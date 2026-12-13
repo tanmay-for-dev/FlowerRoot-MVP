@@ -75,8 +75,16 @@ def validate_response(response, content):
     if category == "benign":
         if evidence:
             raise ValueError
-    elif not evidence.strip() or evidence not in content:
+    elif not evidence.strip():
         raise ValueError
+    elif evidence not in content:
+        # Restore email line wrapping while retaining original evidence offsets.
+        words = re.split(r"[ \t\r\n]+", evidence.strip(" \t\r\n"))
+        pattern = r"[ \t\r\n]+".join(map(re.escape, words))
+        match = re.search(pattern, content)
+        if not match or len(match.group()) > 120:
+            raise ValueError
+        result["evidence"] = match.group()
     return result
 
 
