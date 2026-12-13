@@ -109,9 +109,10 @@ def evaluate_and_record(raw, api_key, *, stage):
                            for field in ("blocked_tools", "allowed_recipients", "review_recipients"))):
                 return 503, {"error": "Active policy unavailable"}
             if stage == "scan":
-                status, result = scan_request(raw, name)
+                status, result = scan_request(raw, name, rules.get("input_policy"))
                 if status != 200:
                     return status, result
+                result["policy_version"] = version
                 tool = "input_scan"
                 decision = {"continue": "allow", "review": "review", "block": "block"}[result["recommendation"]]
                 category = next((f["category"] for f in result["findings"]
@@ -123,6 +124,11 @@ def evaluate_and_record(raw, api_key, *, stage):
                 elif context["status"] == "unavailable":
                     matched += "+context-unavailable"
                     category = category or "analysis_unavailable"
+                for finding in result["findings"]:
+                    if finding.get("rule") and finding["recommendation"] == result["recommendation"]:
+                        matched = "policy/" + finding["rule"]
+                        category = "custom_policy"
+                        break
                 code = "SCAN_" + result["recommendation"].upper()
             elif stage == "output":
                 status, result = output_request(raw, dict(rules, agent=name, version=version))

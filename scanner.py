@@ -70,7 +70,7 @@ def inspect_text(content):
     return dict(scanner_version=VERSION, recommendation=recommendation, findings=findings)
 
 
-def scan_request(raw, agent=POLICY["agent"]):
+def scan_request(raw, agent=POLICY["agent"], policy=None):
     trace_id = str(uuid4())
     def stop(status, code):
         return status, dict(trace_id=trace_id, recommendation="block", error=code)
@@ -93,4 +93,18 @@ def scan_request(raw, agent=POLICY["agent"]):
         assessment = inspect_text(data["content"])
     except (ValueError, RecursionError):
         return stop(422, "INVALID_SCAN_REQUEST")
-    return 200, dict(trace_id=trace_id, source=data["source"], **contextualize(data, assessment))
+    if policy:
+        from security_policy import enforce, record_match
+        normalized, positions = normalize(data["content"])
+        for rule in policy.get("rules", []):
+            if rule["kind"] == "phrase":
+                needle = normalize(rule["match"])[0].strip()
+                pos = normalized.find(needle)
+                if needle and pos >= 0:
+                    record_match(assessment, rule, data["content"], positions[pos],
+                                 positions[pos+len(needle)-1]+1, "phrase")
+        data["_policy"] = policy
+        assessment = enforce(contextualize(data, assessment), policy, data["content"])
+    else:
+        assessment = contextualize(data, assessment)
+    return 200, dict(trace_id=trace_id, source=data["source"], **assessment)

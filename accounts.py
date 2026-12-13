@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from decision_store import event_record
+from security_policy import Change, Settings, view_policy
 
 router = APIRouter(prefix="/account", tags=["Account"])
 SUPABASE_URL = "https://mvkmhrgxktmmysbomxig.supabase.co"
@@ -155,3 +156,57 @@ def events(agent_id: UUID, limit: int = Query(50, ge=1, le=100), user=Depends(cu
         rows = conn.execute("""select trace_id,created_at,policy_version,tool,decision,matched_rule,reason_code,scanner_category
             from public.security_events where agent_id=%s order by created_at desc,trace_id desc limit %s""", (agent_id, limit)).fetchall()
     return {"events": [event_record(row) for row in rows]}
+
+
+def active_settings(conn, agent_id, version):
+    row = conn.execute("select rules from public.policies where agent_id=%s and version=%s",
+                       (agent_id, version)).fetchone()
+    if not row:
+        raise HTTPException(409, "No active policy")
+    return row[0]
+
+
+@router.get("/agents/{agent_id}/policy")
+def read_policy(agent_id: UUID, user=Depends(current_user)):
+    with database() as conn:
+        _, _, version = owned_agent(conn, user, agent_id)
+        settings = active_settings(conn, agent_id, version)
+    return Change.model_validate(view_policy(settings, version))
+
+
+@router.post("/agents/{agent_id}/policy")
+def save_policy(agent_id: UUID, body: Change, user=Depends(current_user)):
+    with database() as conn:
+        _, _, version = owned_agent(conn, user, agent_id, lock=True)
+        if version != body.version:
+            raise HTTPException(409, "Policy changed. Reload the agent before saving.")
+        settings = active_settings(conn, agent_id, version)
+        updated = dict(settings, input_policy=body.model_dump(exclude={"protected_markers", "version"}),
+                       protected_markers=body.protected_markers)
+        if updated != settings:
+            version = "p-" + uuid4().hex
+            conn.execute("insert into public.policies(agent_id,version,rules) values (%s,%s,%s)",
+                         (agent_id, version, Jsonb(updated)))
+            conn.execute("update public.agents set active_policy_version=%s where id=%s",
+                         (version, agent_id))
+    return view_policy(updated, version)
+
+
+class Preview(Settings):
+    task: str = Field(min_length=1, max_length=1000)
+    content: str = Field(min_length=1, max_length=3000)
+
+
+@router.post("/agents/{agent_id}/policy/preview")
+def preview_policy(agent_id: UUID, body: Preview, user=Depends(current_user)):
+    """Evaluate the saved input policy without executing a workflow or writing a live event."""
+    from scanner import scan_request
+    with database() as conn:
+        _, name, version = owned_agent(conn, user, agent_id)
+        settings = active_settings(conn, agent_id, version)
+    data = dict(agent_id=name, task=body.task,
+                source="email", content=body.content)
+    status, result = scan_request(json.dumps(data, ensure_ascii=False).encode(), name, settings.get("input_policy"))
+    if status != 200:
+        raise HTTPException(status, result["error"])
+    return dict(result, policy_version=version, preview=True)

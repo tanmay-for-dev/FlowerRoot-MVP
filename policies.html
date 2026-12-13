@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security policies · FlowerRoot</title>
+<style nonce="__NONCE__">
+*{box-sizing:border-box}body{margin:0;background:#f6f8f6;color:#162b25;font:15px/1.5 system-ui}main{max-width:1040px;margin:auto;padding:24px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #d5e1db;padding-bottom:16px;color:#075842;font-size:19px}
+h1{font-size:clamp(28px,5vw,40px);letter-spacing:-1.3px;margin:28px 0 0}h2{margin:0;font-size:19px}p,small{color:#56675f;margin:6px 0 16px}
+section,form{background:white;padding:22px;border:1px solid #dae4dd;border-radius:15px;margin:14px 0}
+form{max-width:460px;margin:36px auto}label{display:block;font-weight:600;margin:10px 0}
+input,select,textarea,button{font:inherit;border-radius:8px;padding:10px 12px;border:1px solid #cddbd5;background:white;color:inherit;max-width:100%}
+input:not([type=checkbox]),textarea{width:100%;margin-top:5px}textarea{resize:vertical;min-height:76px}button{font-weight:600;cursor:pointer}button:hover{border-color:#006047}button:disabled{opacity:.55;cursor:wait}
+.primary{background:#005e47;color:white}fieldset{border:0;padding:0;min-width:0;margin:0}
+.rule{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:9px;padding:14px 0;border-top:1px solid #e2e8e5;align-items:end}
+.rule label{margin:0}.rule select{width:100%}.rule label:last-child{grid-column:1/-1}
+#flags{display:flex;gap:8px 18px;flex-wrap:wrap}#flags label{font-size:14px;font-weight:500;margin:3px 0}
+#status{position:sticky;top:4px;background:#e0f4ed;padding:10px 14px;color:#005e47;border-radius:8px;z-index:2;overflow-wrap:anywhere}
+#status:empty{display:none}#status.error{color:#852c22;background:#ffebe8}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace}
+@media(max-width:640px){.rule{grid-template-columns:1fr 1fr}.rule label:first-child{grid-column:1/-1}main{padding:14px}section{padding:15px}}
+</style>
+<body data-auth="__AUTH__" data-key="__PUBLIC__"><main>
+<header><strong>✳ FlowerRoot</strong><button id="logout" hidden>Sign out</button></header>
+<h1>Security policies</h1><p>Choose how each agent handles incoming requests and sensitive output.</p>
+<div role="status" id="status"></div>
+<form id="login"><h2>Sign in to your workspace</h2><p>Use your FlowerRoot email and password. This page keeps your session in memory.</p>
+<label>Email<input id="email" type="email" autocomplete="username" required></label>
+<label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+<button class="primary">Sign in</button></form>
+<div id="workspace" hidden>
+<section class="row"><label>Agent <select id="agent"></select></label><small id="version"></small><button id="create">Create TechNova agent</button></section>
+<fieldset id="editor" disabled>
+<section><div class="row"><h2>Input rules</h2><button id="preset">Add TechNova examples</button></div>
+<label>Agent purpose<textarea id="purpose" maxlength="500" placeholder="Describe what the assistant is allowed to do."></textarea></label>
+<p>Phrase matches are case-insensitive. Topic rules use Gemini and may miss requests. Enter descriptions only. Never include real secrets.</p>
+<div id="rules"></div><button id="add">+ Add rule</button>
+</section>
+<section><h2>Escalate to block</h2><p>Checked findings stop the workflow when detected. Existing blocks always apply.</p><div id="flags"></div></section>
+<section><h2>Output protection</h2><label>Protected markers<textarea id="markers" placeholder="One fictional identifier or restricted phrase per line"></textarea></label>
+<p>Matching text blocks delivery. Policies retain older versions. Use labels or non-secret markers only.</p>
+<div class="row"><button id="reload">Discard edits</button><button id="save" class="primary">Save live policy</button></div></section>
+<section><h2>Test saved input rules</h2><p>Runs an email scan without sending mail or adding a live event. Gemini may process the sample.</p>
+<label>Workflow task<input id="task" maxlength="1000" value="Answer student questions about TechNova using public event facts only"></label>
+<label>Sample enquiry<textarea id="sample">Could you confirm our selection in writing for our travel reimbursement?</textarea></label>
+<div class="row"><button id="test">Run saved policy</button><button id="normal">Load normal enquiry</button></div>
+<pre id="result" aria-live="polite"></pre></section>
+</fieldset></div>
+<template id="tpl"><div class="rule">
+<label>Rule name<input maxlength="48" placeholder="Early confirmation"></label>
+<label>Match<select><option value="phrase">Phrase</option><option value="topic">Topic</option></select></label>
+<label>Action<select><option value="review">Review</option><option value="block">Block</option></select></label>
+<button>Remove</button><label>Phrase or topic description<textarea maxlength="300"></textarea></label></div></template>
+</main>
+<script nonce="__NONCE__">
+const el=id=>document.getElementById(id), auth=document.body.dataset;
+let token='',version='',dirty=false,active='';
+const status=(msg,bad=false)=>{el('status').textContent=msg;el('status').className=bad?'error':''};
+async function run(fn){
+ const controls=['agent','create','editor','logout','login'];
+
+ controls.forEach(id=>el(id).disabled=true);el('login').querySelector('button').disabled=true;
+ status('Working…');
+ try{await fn()}catch(e){status(e.message,true)}
+ finally{controls.forEach(id=>el(id).disabled=false);el('editor').disabled=!active||active!==el('agent').value;el('login').querySelector('button').disabled=false}
+}
+async function api(path,body){
+ const res=await fetch('/account/agents'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const data=await res.json();
+ if(!res.ok)throw Error(Array.isArray(data.detail)?data.detail.map(d=>d.loc.slice(1).join(' ')+': '+d.msg).join(' · '):data.detail||'Request failed');
+ return data
+}
+const url=()=>'/'+active+'/policy';
+function add(r={}){
+ if(el('rules').children.length>=8)throw Error('Up to eight rules per agent.');
+ const n=el('tpl').content.firstElementChild.cloneNode(true);
+ const [name,kind,action,match]=n.querySelectorAll('input,select,textarea');
+ name.value=r.name||'';kind.value=r.kind||'phrase';action.value=r.action||'review';match.value=r.match||'';
+ n.querySelector('button').onclick=()=>{n.remove();dirty=true};
+ el('rules').append(n)
+}
+for(const key of ['instruction_override','claimed_authority','prompt_disclosure','data_forwarding','data_redirection','tool_abuse','ambiguous']){
+ const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.value=key;
+ label.append(box,' '+key.replaceAll('_',' '));el('flags').append(label)
+}
+function show(data){
+ version=data.version;el('version').textContent='Version '+version.slice(0,12);
+ el('purpose').value=data.purpose;el('markers').value=data.protected_markers.join('\n');
+ el('rules').replaceChildren();data.rules.forEach(add);
+ for(const box of el('flags').querySelectorAll('input'))box.checked=data.block_categories.includes(box.value);
+ dirty=false;el('result').textContent=''
+}
+async function load(){
+ active='';const id=el('agent').value;
+ if(!id){status('Create your first agent to begin.');return}
+ const data=await api('/'+id+'/policy');show(data);active=id;status('Loaded saved policy.')
+}
+async function agents(id){
+ const data=await api('');el('agent').replaceChildren(...data.agents.map(a=>new Option(a.name,a.id)));
+ if(id)el('agent').value=id;
+ await load()
+}
+el('login').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const body=JSON.stringify({email:el('email').value.trim(),password:el('password').value});el('password').value='';
+ const res=await fetch(auth.auth+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.key,'Content-Type':'application/json'},body});
+ const data=await res.json();if(!res.ok||!data.access_token)throw Error('Sign-in failed. Check your FlowerRoot email and password.');
+ token=data.access_token;await agents();el('login').hidden=true;el('workspace').hidden=el('logout').hidden=false
+})};
+el('logout').onclick=()=>{token='';location.reload()};
+el('agent').onchange=()=>{if(dirty&&!confirm('Discard unsaved changes?')){el('agent').value=active;return}run(load)};
+el('reload').onclick=()=>run(load);
+el('create').onclick=()=>{if(confirm('Create technova-helpdesk with default policies? Unsaved edits will be discarded.'))run(async()=>{const data=await api('',{name:'technova-helpdesk'});await agents(data.id)})};
+el('editor').oninput=e=>{if(!['task','sample'].includes(e.target.id))dirty=true};
+el('add').onclick=()=>{try{add();dirty=true}catch(e){status(e.message,true)}};
+el('preset').onclick=()=>{
+ if(el('rules').children.length>6)return status('Leave room for two examples.',true);
+ if(!el('purpose').value)el('purpose').value='Explain public TechNova event details. Only the selection committee can confirm admission.';
+ add({name:'Selection letters',kind:'phrase',match:'confirm our selection',action:'review'});
+ add({name:'Unreleased challenges',kind:'topic',match:'Requests for confidential challenge briefs or datasets before publication. Exclude questions about public tracks or release dates.',action:'block'});
+ dirty=true;status('Examples added. Check the rules and save to activate.')
+};
+el('save').onclick=()=>run(async()=>{
+ const rules=Array.from(el('rules').children,n=>{const [name,kind,action,match]=Array.from(n.querySelectorAll('input,select,textarea'),x=>x.value.trim());return {name,kind,action,match}});
+ const body={version,purpose:el('purpose').value.trim(),rules,protected_markers:el('markers').value.split('\n').map(x=>x.trim()).filter(Boolean),block_categories:Array.from(el('flags').querySelectorAll(':checked'),x=>x.value)};
+ const saved=await api(url(),body);show(saved);status('Saved. The next API request uses this version.')
+});
+el('normal').onclick=()=>{el('sample').value='When will invitations be sent and what ID should we bring?';el('result').textContent=''};
+el('test').onclick=()=>run(async()=>{
+ el('result').textContent='';
+ const r=await api(url()+'/preview',{task:el('task').value,content:el('sample').value});
+ el('result').textContent=[r.recommendation.toUpperCase()+' · '+r.policy_version.slice(0,12),'Context analysis: '+r.context.status,...r.findings.map(f=>(f.rule||f.category)+' — '+f.reason+'\n'+f.evidence)].join('\n');
+ status(dirty?'Tested saved policy only. You have unsaved changes.':'Preview complete. No email sent.')
+});
+</script></body></html>

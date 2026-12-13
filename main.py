@@ -139,3 +139,21 @@ def run_scenario(sample: str):
 @app.get("/how-it-works", response_class=HTMLResponse)
 def demo_page(sample: Literal["ordinary", "external", "override", "missed", "leak", "redact"] = "ordinary"):
     return page(sample)
+
+
+@app.get("/policies", response_class=HTMLResponse, include_in_schema=False)
+def policy_editor():
+    from pathlib import Path
+    from secrets import token_urlsafe
+    from accounts import SUPABASE_URL, PUBLISHABLE_KEY
+    from html import escape
+    nonce = token_urlsafe(24)
+    url = os.getenv("SUPABASE_URL", SUPABASE_URL).rstrip("/")
+    key = os.getenv("SUPABASE_PUBLISHABLE_KEY", PUBLISHABLE_KEY)
+    html = Path(__file__).with_name("policies.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace("__NONCE__", nonce).replace("__AUTH__", escape(url))
+                        .replace("__PUBLIC__", escape(key)), headers={
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'; "
+            f"style-src 'nonce-{nonce}'; connect-src 'self' {url}; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'none'"})

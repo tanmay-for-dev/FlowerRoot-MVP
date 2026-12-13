@@ -228,3 +228,16 @@ The goal of FlowerRoot is to make security checks easier to integrate into agent
 ---
 
 **FlowerRoot:** inspect untrusted input, authorize sensitive actions, and check outgoing content before release.
+
+## Live policies for authenticated agents
+
+Open [Security policies](https://flower-root.onrender.com/policies) on the hosted backend or visit `/policies` on your server. Sign in with your existing FlowerRoot email and password. The editor sends credentials directly to the configured Supabase Auth endpoint and keeps the session in page memory. Use only the public Supabase publishable key in SUPABASE_PUBLISHABLE_KEY.
+
+1. Select an agent. Run the sample against its saved policy and note the result.
+2. Add a phrase rule for “confirm our selection” with Review. Save and run the identical text again. Try “When are invitations sent?” as a control.
+3. Optionally add a topic rule for requests to obtain unpublished challenges. Topic matching uses Gemini and may be wrong. A missing or invalid required analysis routes to review unless already blocked.
+4. Protect a non-secret output marker such as TN-STAFF-ONLY. A match in /v1/inspect-output blocks delivery. No marker redaction is performed.
+
+Each save creates a version when settings change. Existing API keys use the active policy on the next call. A scan returns policy_version and named matches in findings. Existing n8n routes should proceed only on an explicit continue. A review must pause automation. A security decision does not itself stop an external application. The public Playground is separate.
+
+Account endpoints require the signed-in user's Supabase access token. GET /account/agents/{uuid}/policy returns the current settings. POST the full edited object to the same path including its version. A stale version returns 409. POST /account/agents/{uuid}/policy/preview with task and content evaluates a saved email policy without making a delivery or recording an agent event. Preview may consume Gemini quota. Never store secrets as policy text. When enabled, Gemini receives the purpose, topic descriptions and scan input. Phrase rules are normalized substring matches. Neither an input rule nor a protected marker is a substitute for document access control.
