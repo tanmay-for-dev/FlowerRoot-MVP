@@ -1,0 +1,376 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { HomePage } from './pages/HomePage';
+import { HowItWorksPage } from './pages/HowItWorksPage';
+import { WhyFlowerRootPage } from './pages/WhyFlowerRootPage';
+import { PlaygroundPage } from './pages/PlaygroundPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { AccountDashboard } from './pages/AccountDashboard';
+import { AboutPage } from './pages/AboutPage';
+import { DocsPage } from './pages/DocsPage';
+import {
+  DashboardTab,
+  DocSlug,
+  RoutePath,
+  SessionActivityLog,
+} from './types/security';
+import { sessionSecurityStore } from './services/sessionSecurityStore';
+import { supabase } from './services/accountApi';
+import { getDocItem, isValidDocSlug } from './data/docsNavigation';
+
+function parseLocationFromPath(pathname: string): {
+  route: RoutePath;
+  docSlug: DocSlug;
+  dashboardTab: DashboardTab;
+} {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/how-it-works') {
+    return {
+      route: '/how-it-works',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/why-flowerroot') {
+    return {
+      route: '/why-flowerroot',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/playground') {
+    return {
+      route: '/playground',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/dashboard' || normalized === '/dashboard/overview') {
+    return {
+      route: '/dashboard',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/dashboard/logs') {
+    return {
+      route: '/dashboard',
+      docSlug: 'quickstart',
+      dashboardTab: 'logs',
+    };
+  }
+  if (normalized === '/dashboard/agent') {
+    return {
+      route: '/dashboard',
+      docSlug: 'quickstart',
+      dashboardTab: 'agent',
+    };
+  }
+  if (normalized === '/workspace') {
+    return {
+      route: '/workspace',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/about') {
+    return {
+      route: '/about',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized === '/docs') {
+    return {
+      route: '/docs',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  if (normalized.startsWith('/docs/')) {
+    const rawSlug = normalized.slice('/docs/'.length);
+    return {
+      route: '/docs',
+      docSlug: isValidDocSlug(rawSlug) ? rawSlug : 'quickstart',
+      dashboardTab: 'overview',
+    };
+  }
+  return { route: '/', docSlug: 'quickstart', dashboardTab: 'overview' };
+}
+
+function inspectDashboardAuthCallback(loc: Location): {
+  isCallback: boolean;
+  isRecovery: boolean;
+  errorMessage: string;
+} {
+  const normalized = loc.pathname.replace(/\/+$/, '') || '/';
+  if (normalized !== '/dashboard') {
+    return { isCallback: false, isRecovery: false, errorMessage: '' };
+  }
+
+  const hashParams = new URLSearchParams(loc.hash.replace(/^#/, ''));
+  const searchParams = new URLSearchParams(loc.search);
+
+  const hashType = hashParams.get('type');
+  const searchType = searchParams.get('type');
+  const isRecovery = hashType === 'recovery' || searchType === 'recovery';
+
+  const errorMessage =
+    hashParams.get('error_description') ||
+    searchParams.get('error_description') ||
+    hashParams.get('error') ||
+    searchParams.get('error') ||
+    '';
+
+  const isCallback =
+    hashParams.has('access_token') ||
+    hashParams.has('refresh_token') ||
+    searchParams.has('code') ||
+    searchParams.has('token_hash') ||
+    Boolean(hashType) ||
+    Boolean(searchType) ||
+    Boolean(errorMessage);
+
+  return { isCallback, isRecovery, errorMessage };
+}
+
+const PAGE_TITLES: Record<Exclude<RoutePath, '/docs'>, string> = {
+  '/': 'FlowerRoot — Security for AI Agents',
+  '/how-it-works': 'FlowerRoot — How It Works',
+  '/why-flowerroot': 'FlowerRoot — Why FlowerRoot?',
+  '/playground': 'FlowerRoot — Security Playground',
+  '/dashboard': 'FlowerRoot — Security Dashboard',
+  '/workspace': 'FlowerRoot — Account Workspace',
+  '/about': 'FlowerRoot — About Project',
+};
+
+export default function App() {
+  const initialCallbackRef = useRef(
+    inspectDashboardAuthCallback(window.location)
+  );
+
+  const [{ route, docSlug, dashboardTab }, setLocationState] = useState<{
+    route: RoutePath;
+    docSlug: DocSlug;
+    dashboardTab: DashboardTab;
+  }>(() => parseLocationFromPath(window.location.pathname));
+
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [recoveryCallback, setRecoveryCallback] = useState(
+    () => initialCallbackRef.current.isRecovery
+  );
+  const [callbackError, setCallbackError] = useState('');
+
+  const [sessionLogs, setSessionLogs] = useState<SessionActivityLog[]>(() =>
+    sessionSecurityStore.loadLogs()
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setIsSignedIn(Boolean(data.session));
+
+      const pending = initialCallbackRef.current;
+      if (pending.isCallback) {
+        initialCallbackRef.current = {
+          isCallback: false,
+          isRecovery: false,
+          errorMessage: '',
+        };
+        if (pending.isRecovery) {
+          setRecoveryCallback(true);
+        }
+        if (pending.errorMessage || error) {
+          setCallbackError(pending.errorMessage || error?.message || '');
+        }
+        if (window.location.pathname !== '/workspace') {
+          window.history.replaceState({}, '', '/workspace');
+        }
+        setLocationState({
+          route: '/workspace',
+          docSlug: 'quickstart',
+          dashboardTab: 'overview',
+        });
+      }
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (!active) return;
+        setIsSignedIn(Boolean(session));
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setRecoveryCallback(true);
+          const currentPath =
+            window.location.pathname.replace(/\/+$/, '') || '/';
+          if (currentPath === '/dashboard') {
+            window.history.replaceState({}, '', '/workspace');
+            setLocationState({
+              route: '/workspace',
+              docSlug: 'quickstart',
+              dashboardTab: 'overview',
+            });
+          }
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (route === '/docs') {
+      const article = getDocItem(docSlug);
+      document.title = `FlowerRoot Docs — ${article.title}`;
+    } else {
+      document.title = PAGE_TITLES[route];
+    }
+  }, [route, docSlug]);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash && !hash.includes('=')) {
+      window.setTimeout(() => {
+        const target = document.getElementById(hash);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 60);
+    }
+  }, [route, docSlug]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setLocationState(parseLocationFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback(
+    (nextRoute: RoutePath, hash?: string, nextDocSlug?: DocSlug) => {
+      const targetSlug = nextDocSlug ?? 'quickstart';
+      const basePath =
+        nextRoute === '/docs' ? `/docs/${targetSlug}` : nextRoute;
+      const url = hash ? `${basePath}#${hash}` : basePath;
+
+      if (window.location.pathname + window.location.hash !== url) {
+        window.history.pushState({}, '', url);
+      }
+
+      setLocationState({
+        route: nextRoute,
+        docSlug: targetSlug,
+        dashboardTab: 'overview',
+      });
+
+      if (hash) {
+        window.setTimeout(() => {
+          const target = document.getElementById(hash);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    []
+  );
+
+  const handleSelectDashboardTab = useCallback((nextTab: DashboardTab) => {
+    const targetPath =
+      nextTab === 'overview' ? '/dashboard' : `/dashboard/${nextTab}`;
+
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+
+    setLocationState({
+      route: '/dashboard',
+      docSlug: 'quickstart',
+      dashboardTab: nextTab,
+    });
+  }, []);
+
+  const handleRecordSessionLogs = useCallback(
+    (newLogs: SessionActivityLog[]) => {
+      if (newLogs.length === 0) return;
+      const updated = sessionSecurityStore.appendLogs(newLogs);
+      setSessionLogs(updated);
+    },
+    []
+  );
+
+  const handleClearSessionLogs = useCallback(() => {
+    const cleared = sessionSecurityStore.clearLogs();
+    setSessionLogs(cleared);
+  }, []);
+
+  if (route === '/dashboard') {
+    return (
+      <DashboardPage
+        logs={sessionLogs}
+        activeTab={dashboardTab}
+        isSignedIn={isSignedIn}
+        onSelectTab={handleSelectDashboardTab}
+        onClearSession={handleClearSessionLogs}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  if (route === '/workspace') {
+    return (
+      <AccountDashboard
+        onHome={() => navigate('/')}
+        onDemo={() => navigate('/dashboard')}
+        isRecovery={recoveryCallback}
+        onRecoveryComplete={() => setRecoveryCallback(false)}
+        initialError={callbackError}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white text-zinc-900">
+      <Navbar activeRoute={route} onNavigate={navigate} />
+
+      <main className="flex-1">
+        {route === '/' && <HomePage onNavigate={navigate} />}
+
+        {route === '/how-it-works' && (
+          <HowItWorksPage onNavigate={navigate} />
+        )}
+
+        {route === '/why-flowerroot' && <WhyFlowerRootPage />}
+
+        {route === '/playground' && (
+          <PlaygroundPage
+            onRecordSessionLogs={handleRecordSessionLogs}
+            onNavigate={navigate}
+          />
+        )}
+
+        {route === '/about' && (
+          <AboutPage onNavigate={navigate} />
+        )}
+
+        {route === '/docs' && (
+          <DocsPage activeSlug={docSlug} onNavigate={navigate} />
+        )}
+      </main>
+
+      <Footer
+        onNavigate={navigate}
+        showCta={route === '/'}
+      />
+    </div>
+  );
+}

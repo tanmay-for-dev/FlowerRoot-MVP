@@ -15,6 +15,8 @@ The core idea is straightforward: **an AI agent should not automatically trust i
 
 ---
 
+[Open FlowerRoot](https://flowerroot.ai.studio/) · [Frontend source and setup](frontend/README.md)
+
 ## Why FlowerRoot?
 
 AI assistants increasingly work with emails, web pages, uploaded documents, retrieved knowledge, and tool responses. That information may contain text that **looks like an instruction** but comes from a source that has no authority over the agent.
@@ -150,6 +152,7 @@ See [the AI Studio exercise](docs/ai-studio.md) for example prompts, structured-
 
 ## Technology and repository
 
+**Web app:** [React, TypeScript and Vite](frontend/).  
 **Core backend:** Python 3.10+, FastAPI, and a local demonstration server using Python's standard library.  
 **Persistent decision history:** PostgreSQL / Supabase for registered agents, policy versions, authentication data, and security events.  
 **Optional contextual analysis:** Gemini.  
