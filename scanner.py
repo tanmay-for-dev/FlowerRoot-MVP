@@ -95,6 +95,8 @@ def scan_request(raw, agent=POLICY["agent"], policy=None):
         return stop(422, "INVALID_SCAN_REQUEST")
     if policy:
         from security_policy import enforce, record_match
+        # Use the same filtered order for phrase matching, Gemini IDs and evidence.
+        policy = dict(policy, rules=[r for r in policy.get("rules", []) if r.get("enabled", True)])
         normalized, positions = normalize(data["content"])
         for rule in policy.get("rules", []):
             if rule["kind"] == "phrase":

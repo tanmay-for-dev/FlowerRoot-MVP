@@ -101,3 +101,64 @@ def test_preview_uses_saved_rules_only():
         page=client.get("/policies")
         assert page.status_code==200 and "__NONCE__" not in page.text
         assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
+
+
+def test_expanded_policy_limits():
+    from security_policy import Policy
+    from pydantic import ValidationError
+    markers = [f"tag-{i:03}" for i in range(100)]
+    rules = [dict(RULE, name=str(i).zfill(100), match="x"*1000) for i in range(30)]
+    policy = Policy(purpose="p"*2000, rules=rules, protected_markers=markers)
+    assert all(r.enabled for r in policy.rules)
+    assert inspect_output("public", "reply", policy.model_dump())["decision"] == "allow"
+    assert inspect_output("tag-099", "reply", policy.model_dump())["decision"] == "block"
+    for invalid in [
+        dict(purpose="x"*2001), dict(protected_markers=markers+["extra"]),
+        dict(rules=rules+[RULE]), dict(rules=[dict(RULE, name="x"*101)]),
+        dict(rules=[dict(RULE, match="x"*1001)]), dict(rules=[dict(RULE, enabled="false")])
+    ]:
+        with pytest.raises(ValidationError):
+            Policy(**invalid)
+
+
+def test_disabled_rules_are_inert_and_do_not_mutate_policy():
+    policy = {"rules":[dict(RULE, enabled=False, action="block"),
+                       dict(RULE, kind="topic", enabled=False)]}
+    assert scan_request(RAW, policy=policy)[1]["recommendation"] == "continue"
+    assert len(policy["rules"]) == 2
+    policy["rules"][0]["enabled"] = True
+    assert scan_request(RAW, policy=policy)[1]["recommendation"] == "block"
+
+
+@pytest.mark.parametrize("count", [1, 30])
+def test_active_topic_mapping(monkeypatch, count):
+    monkeypatch.setenv("FLOWERROOT_ANALYZER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    active = [dict(RULE, name=f"Topic {i}", kind="topic", match="x"*1000) for i in range(count)]
+    active[-1]["action"] = "block"
+    rules = active if count == 30 else [dict(RULE, kind="topic", enabled=False), *active]
+    reply = response("benign", "", "Ordinary enquiry.")
+    part = reply["candidates"][0]["content"]["parts"][0]
+    matches = [dict(id=str(i), evidence="our selection") for i in range(count)]
+    part["text"] = json.dumps(dict(json.loads(part["text"]), policy_matches=matches))
+    with patch("gemini_context.request_model", return_value=reply) as model:
+        result = scan_request(RAW, policy={"rules": rules})[1]
+    assert model.call_args.args[0]["_policy"]["rules"] == active
+    assert result["recommendation"] == "block"
+    assert [f["rule"] for f in result["findings"]] == [r["name"] for r in active]
+
+
+def test_old_editor_cannot_reactivate_disabled_rules():
+    with TestClient(app) as client, patch("accounts.psycopg.connect") as connect:
+        agent = uuid4()
+        path = f"/account/agents/{agent}/policy"
+        app.dependency_overrides[current_user] = lambda: uuid4()
+        db = connect.return_value.__enter__.return_value
+        row = (agent, "agent", "v1")
+        settings = ({"input_policy":{"rules":[dict(RULE, enabled=False)]}},)
+        db.execute.return_value.fetchone.side_effect = [row, settings]*3
+        saved = client.get(path).json()
+        assert saved["rules"][0]["enabled"] is False
+        assert client.post(path, json=dict(saved, rules=[RULE])).status_code == 422
+        saved["rules"][0]["enabled"] = True
+        assert client.post(path, json=saved).json()["rules"][0]["enabled"] is True

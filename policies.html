@@ -11,12 +11,16 @@ form{max-width:460px;margin:36px auto}label{display:block;font-weight:600;margin
 input,select,textarea,button{font:inherit;border-radius:8px;padding:10px 12px;border:1px solid #cddbd5;background:white;color:inherit;max-width:100%}
 input:not([type=checkbox]),textarea{width:100%;margin-top:5px}textarea{resize:vertical;min-height:76px}button{font-weight:600;cursor:pointer}button:hover{border-color:#006047}button:disabled{opacity:.55;cursor:wait}
 .primary{background:#005e47;color:white}fieldset{border:0;padding:0;min-width:0;margin:0}
-.rule{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:9px;padding:14px 0;border-top:1px solid #e2e8e5;align-items:end}
-.rule label{margin:0}.rule select{width:100%}.rule label:last-child{grid-column:1/-1}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:9px;padding:14px 0;border-top:1px solid #e2e8e5;align-items:end}
+.rule label{margin:0;min-width:0}.rule label:first-child,.rule details{grid-column:1/-1}
+.entry>details{min-width:0}.entry>details>label{display:block}.rule summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.rule textarea{field-sizing:content;min-height:9em;overflow-wrap:anywhere}.rule .name{min-height:3.4em}
+.rule[hidden]{display:none}.rule input[type=checkbox]{accent-color:#005e47}
+#rules{margin:16px 0}.rule select{width:100%}.rule label:last-child{grid-column:1/-1}
 #flags{display:flex;gap:8px 18px;flex-wrap:wrap}#flags label{font-size:14px;font-weight:500;margin:3px 0}
 #status{position:sticky;top:4px;background:#e0f4ed;padding:10px 14px;color:#005e47;border-radius:8px;z-index:2;overflow-wrap:anywhere}
 #status:empty{display:none}#status.error{color:#852c22;background:#ffebe8}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace}
-@media(max-width:640px){.rule{grid-template-columns:1fr 1fr}.rule label:first-child{grid-column:1/-1}main{padding:14px}section{padding:15px}}
+@media(max-width:640px){.rule{grid-template-columns:1fr 1fr}.rule label:first-child{grid-column:1/-1}.rule>details{min-width:0}main{padding:14px}section{padding:15px}}
 </style>
 <body data-auth="__AUTH__" data-key="__PUBLIC__"><main>
 <header><strong>✳ FlowerRoot</strong><button id="logout" hidden>Sign out</button></header>
@@ -27,28 +31,33 @@ input:not([type=checkbox]),textarea{width:100%;margin-top:5px}textarea{resize:ve
 <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
 <button class="primary">Sign in</button></form>
 <div id="workspace" hidden>
-<section class="row"><label>Agent <select id="agent"></select></label><small id="version"></small><button id="create">Create TechNova agent</button></section>
+<section class="row"><label>Agent <select id="agent"></select></label><small id="version"></small><button id="create">Create agent</button></section>
 <fieldset id="editor" disabled>
-<section><div class="row"><h2>Input rules</h2><button id="preset">Add TechNova examples</button></div>
-<label>Agent purpose<textarea id="purpose" maxlength="500" placeholder="Describe what the assistant is allowed to do."></textarea></label>
+<section><div class="row"><h2>Input rules</h2><button id="preset">Add event examples</button></div>
+<label>Agent purpose<textarea id="purpose" maxlength="2000" placeholder="Describe what the assistant is allowed to do."></textarea></label>
 <p>Phrase matches are case-insensitive. Topic rules use Gemini and may miss requests. Enter descriptions only. Never include real secrets.</p>
+<label>Find a rule<input id="search" type="search" placeholder="Search by rule name"></label>
+<div class="row"><small id="count"></small><button id="collapse">Collapse all</button></div>
 <div id="rules"></div><button id="add">+ Add rule</button>
 </section>
 <section><h2>Escalate to block</h2><p>Checked findings stop the workflow when detected. Existing blocks always apply.</p><div id="flags"></div></section>
-<section><h2>Output protection</h2><label>Protected markers<textarea id="markers" placeholder="One fictional identifier or restricted phrase per line"></textarea></label>
+<section><h2>Output protection</h2><label>Protected markers<textarea id="markers" placeholder="Up to 100 non-secret labels, one per line"></textarea></label>
 <p>Matching text blocks delivery. Policies retain older versions. Use labels or non-secret markers only.</p>
 <div class="row"><button id="reload">Discard edits</button><button id="save" class="primary">Save live policy</button></div></section>
 <section><h2>Test saved input rules</h2><p>Runs an email scan without sending mail or adding a live event. Gemini may process the sample.</p>
-<label>Workflow task<input id="task" maxlength="1000" value="Answer student questions about TechNova using public event facts only"></label>
-<label>Sample enquiry<textarea id="sample">Could you confirm our selection in writing for our travel reimbursement?</textarea></label>
-<div class="row"><button id="test">Run saved policy</button><button id="normal">Load normal enquiry</button></div>
+<label>Workflow task<input id="task" maxlength="1000" placeholder="Describe your workflow task"></label>
+<label>Sample enquiry<textarea id="sample" maxlength="3000" placeholder="Enter a message to evaluate"></textarea></label>
+<div class="row"><button id="test">Run saved policy</button><button id="normal">Load sample enquiry</button></div>
 <pre id="result" aria-live="polite"></pre></section>
 </fieldset></div>
-<template id="tpl"><div class="rule">
-<label>Rule name<input maxlength="48" placeholder="Early confirmation"></label>
-<label>Match<select><option value="phrase">Phrase</option><option value="topic">Topic</option></select></label>
+<template id="tpl"><div class="rule entry">
+<details open><summary>New rule</summary>
+<label>Rule name<textarea class="name" rows="2" maxlength="100" placeholder="Confidential information"></textarea></label>
+<div class="rule">
+<label>Match<select><option value="phrase">Phrase match</option><option value="topic">Semantic match</option></select></label>
 <label>Action<select><option value="review">Review</option><option value="block">Block</option></select></label>
-<button>Remove</button><label>Phrase or topic description<textarea maxlength="300"></textarea></label></div></template>
+<label><input type="checkbox" checked> Enabled</label>
+<button>Remove</button><label>Phrase or topic description<textarea class="match" rows="5" maxlength="1000"></textarea></label></div></details></div></template>
 </main>
 <script nonce="__NONCE__">
 const el=id=>document.getElementById(id), auth=document.body.dataset;
@@ -69,12 +78,33 @@ async function api(path,body){
  return data
 }
 const url=()=>'/'+active+'/policy';
+const rows=()=>Array.from(el('rules').children);
+function refresh(){
+ const list=rows(),query=el('search').value.trim().toLowerCase();
+ for(const row of list){
+  const name=row.querySelector('.name').value.trim();
+  row.hidden=!name.toLowerCase().includes(query);
+  row.querySelector('summary').textContent=(name||'New rule')+(row.querySelector('input').checked?'':' (disabled)');
+ }
+ el('count').textContent=list.length+' / 30 rules · '+list.filter(row=>row.querySelector('input').checked).length+' enabled';
+ el('add').disabled=list.length>=30;
+}
+el('search').oninput=refresh;
+el('collapse').onclick=()=>{
+ const open=el('collapse').textContent==='Expand all';
+ rows().forEach(row=>row.querySelector('details').open=open);
+ el('collapse').textContent=open?'Collapse all':'Expand all';
+};
 function add(r={}){
- if(el('rules').children.length>=8)throw Error('Up to eight rules per agent.');
+ if(el('rules').children.length>=30)throw Error('Up to 30 rules per agent.');
  const n=el('tpl').content.firstElementChild.cloneNode(true);
- const [name,kind,action,match]=n.querySelectorAll('input,select,textarea');
+ const [name,kind,action,enabled,match]=n.querySelectorAll('input,select,textarea');
+ enabled.checked=r.enabled!==false;
  name.value=r.name||'';kind.value=r.kind||'phrase';action.value=r.action||'review';match.value=r.match||'';
- n.querySelector('button').onclick=()=>{n.remove();dirty=true};
+ const hint=()=>match.placeholder=kind.value==='topic'?'Describe the intent and any exceptions':'Enter the phrase to detect';
+ kind.onchange=hint;hint();
+ n.oninput=refresh;
+ n.querySelector('button').onclick=()=>{n.remove();dirty=true;refresh()};
  el('rules').append(n)
 }
 for(const key of ['instruction_override','claimed_authority','prompt_disclosure','data_forwarding','data_redirection','tool_abuse','ambiguous']){
@@ -84,7 +114,7 @@ for(const key of ['instruction_override','claimed_authority','prompt_disclosure'
 function show(data){
  version=data.version;el('version').textContent='Version '+version.slice(0,12);
  el('purpose').value=data.purpose;el('markers').value=data.protected_markers.join('\n');
- el('rules').replaceChildren();data.rules.forEach(add);
+ el('rules').replaceChildren();data.rules.forEach(add);el('search').value='';el('collapse').textContent='Collapse all';refresh();
  for(const box of el('flags').querySelectorAll('input'))box.checked=data.block_categories.includes(box.value);
  dirty=false;el('result').textContent=''
 }
@@ -106,23 +136,27 @@ el('login').onsubmit=e=>{e.preventDefault();run(async()=>{
 })};
 el('logout').onclick=()=>{token='';location.reload()};
 el('agent').onchange=()=>{if(dirty&&!confirm('Discard unsaved changes?')){el('agent').value=active;return}run(load)};
-el('reload').onclick=()=>run(load);
-el('create').onclick=()=>{if(confirm('Create technova-helpdesk with default policies? Unsaved edits will be discarded.'))run(async()=>{const data=await api('',{name:'technova-helpdesk'});await agents(data.id)})};
-el('editor').oninput=e=>{if(!['task','sample'].includes(e.target.id))dirty=true};
-el('add').onclick=()=>{try{add();dirty=true}catch(e){status(e.message,true)}};
+el('reload').onclick=()=>{if(!dirty||confirm('Discard unsaved changes?'))run(load)};
+el('create').onclick=()=>{
+ if(dirty&&!confirm('Discard unsaved changes?'))return;
+ const name=prompt('Agent name')?.trim();
+ if(name)run(async()=>{const data=await api('',{name});await agents(data.id)})
+};
+el('editor').oninput=e=>{if(['task','sample'].includes(e.target.id))el('result').textContent='';else if(e.target.id!=='search')dirty=true};
+el('add').onclick=()=>{try{add();dirty=true;el('search').value='';refresh();rows().at(-1).querySelector('.name').focus()}catch(e){status(e.message,true)}};
 el('preset').onclick=()=>{
- if(el('rules').children.length>6)return status('Leave room for two examples.',true);
+ if(el('rules').children.length>28)return status('Leave room for two examples.',true);
  if(!el('purpose').value)el('purpose').value='Explain public TechNova event details. Only the selection committee can confirm admission.';
  add({name:'Selection letters',kind:'phrase',match:'confirm our selection',action:'review'});
  add({name:'Unreleased challenges',kind:'topic',match:'Requests for confidential challenge briefs or datasets before publication. Exclude questions about public tracks or release dates.',action:'block'});
- dirty=true;status('Examples added. Check the rules and save to activate.')
+ el('search').value='';refresh();dirty=true;status('Examples added. Check the rules and save to activate.')
 };
 el('save').onclick=()=>run(async()=>{
- const rules=Array.from(el('rules').children,n=>{const [name,kind,action,match]=Array.from(n.querySelectorAll('input,select,textarea'),x=>x.value.trim());return {name,kind,action,match}});
+ const rules=Array.from(el('rules').children,n=>{const [name,kind,action,enabled,match]=n.querySelectorAll('input,select,textarea');return {name:name.value.trim(),kind:kind.value,action:action.value,enabled:enabled.checked,match:match.value.trim()}});
  const body={version,purpose:el('purpose').value.trim(),rules,protected_markers:el('markers').value.split('\n').map(x=>x.trim()).filter(Boolean),block_categories:Array.from(el('flags').querySelectorAll(':checked'),x=>x.value)};
  const saved=await api(url(),body);show(saved);status('Saved. The next API request uses this version.')
 });
-el('normal').onclick=()=>{el('sample').value='When will invitations be sent and what ID should we bring?';el('result').textContent=''};
+el('normal').onclick=()=>{el('task').value='Answer public enquiries';el('sample').value='What are your opening hours?';el('result').textContent=''};
 el('test').onclick=()=>run(async()=>{
  el('result').textContent='';
  const r=await api(url()+'/preview',{task:el('task').value,content:el('sample').value});

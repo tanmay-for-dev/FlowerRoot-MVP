@@ -45,7 +45,7 @@ def request_model(data, model, key):
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseJsonSchema": schema,
-            "maxOutputTokens": 2048,
+            "maxOutputTokens": max(2048, 1024 + 160 * len(topics)),
         },
     }
     conn = http.client.HTTPSConnection("generativelanguage.googleapis.com", timeout=12,

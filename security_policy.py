@@ -10,16 +10,17 @@ class Settings(BaseModel):
 
 
 class Rule(Settings):
-    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,47}$")
+    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$")
     kind: Literal["phrase", "topic"]
-    match: str = Field(min_length=2, max_length=300)
+    match: str = Field(min_length=2, max_length=1000)
     action: Literal["review", "block"]
+    enabled: bool = Field(default=True, strict=True)
 
 
 class Policy(Settings):
-    purpose: str = Field(default="", max_length=500)
-    rules: list[Rule] = Field(default_factory=list, max_length=8)
-    protected_markers: list[Marker] = Field(default_factory=list, max_length=64)
+    purpose: str = Field(default="", max_length=2000)
+    rules: list[Rule] = Field(default_factory=list, max_length=30)
+    protected_markers: list[Marker] = Field(default_factory=list, max_length=100)
     block_categories: list[Literal["instruction_override", "claimed_authority",
         "prompt_disclosure", "data_forwarding", "data_redirection", "tool_abuse",
         "ambiguous"]] = Field(default_factory=list, max_length=7)

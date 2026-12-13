@@ -30,7 +30,7 @@ def inspect_output(content, destination, policy):
                     guard_version=VERSION, safe_content=safe)
 
     markers = policy.get("protected_markers", [])
-    if (type(markers) is not list or len(markers) > 64 or
+    if (type(markers) is not list or len(markers) > 100 or
             any(type(m) is not str or not canonical(m).strip() or len(m) > 128 for m in markers)):
         return result("block", "INVALID_OUTPUT_POLICY")
     text = canonical(content)

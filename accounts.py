@@ -181,6 +181,11 @@ def save_policy(agent_id: UUID, body: Change, user=Depends(current_user)):
         if version != body.version:
             raise HTTPException(409, "Policy changed. Reload the agent before saving.")
         settings = active_settings(conn, agent_id, version)
+        # Older editors discard unknown fields. Do not silently reactivate disabled rules.
+        existing = settings.get("input_policy", {}).get("rules", [])
+        if any(not r.get("enabled", True) for r in existing) and any(
+                "enabled" not in r.model_fields_set for r in body.rules):
+            raise HTTPException(422, "Use the updated policy editor to preserve disabled rules.")
         updated = dict(settings, input_policy=body.model_dump(exclude={"protected_markers", "version"}),
                        protected_markers=body.protected_markers)
         if updated != settings:
