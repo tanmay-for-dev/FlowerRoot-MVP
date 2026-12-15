@@ -6,7 +6,7 @@ import {
   DemoScenarioSummary,
 } from '../types/security';
 
-export const FLOWERROOT_API_BASE_URL = 'https://flower-root.onrender.com';
+export const FLOWERROOT_API_BASE_URL = import.meta.env.VITE_FLOWERROOT_API_URL || 'https://flower-root.onrender.com';
 
 // Generous timeout (45s) to accommodate Render free-tier cold starts.
 const DEFAULT_TIMEOUT_MS = 45_000;

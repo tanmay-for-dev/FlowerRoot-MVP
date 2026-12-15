@@ -46,4 +46,4 @@ Run `py flowerroot.py --check-only` for one live synthetic request, or `py flowe
 
 Send the examples to POST /v1/scan after adding the field `"agent_id":"mail-assistant"`. Compare context.category, context.evidence and the final recommendation. The API checks that evidence appears verbatim. This check cannot establish whether the interpretation is correct.
 
-Use an actual AI Studio run for your GDG demonstration. Keep screenshots free of keys and personal data.
+Keep screenshots free of keys and personal data.

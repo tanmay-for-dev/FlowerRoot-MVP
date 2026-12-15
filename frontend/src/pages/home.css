@@ -1,0 +1,27 @@
+.fr-home .fr-intro {
+  background: radial-gradient(ellipse at 90% 38%, #d6eee1, transparent 58%), linear-gradient(#f6f9f4 45%, white);
+}
+.fr-home .fr h1 {
+  max-width: 25ch;
+  font-size: clamp(2.25rem, 5.2vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.09;
+  text-wrap: balance;
+}
+.fr-home h1 span { color: #006246; }
+.fr-home .fr-lead { max-width: 72ch; text-wrap: pretty; }
+.fr-home h2 {
+  font-size: clamp(2rem, 3.6vw, 3.15rem);
+  line-height: 1.12;
+  letter-spacing: -.046em;
+  font-weight: 800;
+  color: #112f28;
+  text-wrap: balance;
+}
+.fr-home h3 { font-weight: 700; }
+.fr-home #dashboard-preview > div > div { box-shadow: 0 16px 48px -26px #0a422e55; }
+.fr-home #documentation [role=tablist] { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) {
+  .fr-home * { transition: none; }
+}

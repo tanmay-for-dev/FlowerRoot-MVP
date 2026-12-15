@@ -2,13 +2,31 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
-import { HowItWorksPage } from './pages/HowItWorksPage';
-import { WhyFlowerRootPage } from './pages/WhyFlowerRootPage';
-import { PlaygroundPage } from './pages/PlaygroundPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AccountDashboard } from './pages/AccountDashboard';
+const HowItWorksPage = React.lazy(() =>
+  import('./pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })),
+);
+const WhyFlowerRootPage = React.lazy(() =>
+  import('./pages/WhyFlowerRootPage').then((m) => ({
+    default: m.WhyFlowerRootPage,
+  })),
+);
+const PlaygroundPage = React.lazy(() =>
+  import('./pages/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage })),
+);
+const AgentDashboard = React.lazy(() => import('./pages/AgentDashboard'));
+const DashboardPage = React.lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const AccountDashboard = React.lazy(() =>
+  import('./pages/AccountDashboard').then((m) => ({
+    default: m.AccountDashboard,
+  })),
+);
+import { ExamplesPage } from './pages/ExamplesPage';
 import { AboutPage } from './pages/AboutPage';
-import { DocsPage } from './pages/DocsPage';
+const DocsPage = React.lazy(() =>
+  import('./pages/DocsPage').then((m) => ({ default: m.DocsPage })),
+);
 import {
   DashboardTab,
   DocSlug,
@@ -74,6 +92,12 @@ function parseLocationFromPath(pathname: string): {
       dashboardTab: 'overview',
     };
   }
+  if (normalized === '/examples')
+    return {
+      route: '/examples',
+      docSlug: 'quickstart',
+      dashboardTab: 'overview',
+    };
   if (normalized === '/about') {
     return {
       route: '/about',
@@ -142,12 +166,26 @@ const PAGE_TITLES: Record<Exclude<RoutePath, '/docs'>, string> = {
   '/playground': 'FlowerRoot — Security Playground',
   '/dashboard': 'FlowerRoot — Security Dashboard',
   '/workspace': 'FlowerRoot — Account Workspace',
-  '/about': 'FlowerRoot — About Project',
+  '/examples': 'FlowerRoot — Workflow examples',
+  '/about': 'FlowerRoot — About',
 };
 
 export default function App() {
+  return (
+    <React.Suspense
+      fallback={
+        <p role="status" className="p-8">
+          Loading FlowerRoot…
+        </p>
+      }
+    >
+      <Application />
+    </React.Suspense>
+  );
+}
+function Application() {
   const initialCallbackRef = useRef(
-    inspectDashboardAuthCallback(window.location)
+    inspectDashboardAuthCallback(window.location),
   );
 
   const [{ route, docSlug, dashboardTab }, setLocationState] = useState<{
@@ -156,14 +194,23 @@ export default function App() {
     dashboardTab: DashboardTab;
   }>(() => parseLocationFromPath(window.location.pathname));
 
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [user, setUser] = useState<
+    import('@supabase/supabase-js').User | null | undefined
+  >(undefined);
+  const isSignedIn = Boolean(user);
+  const [focus, setFocus] = useState({ owner: '', id: '' });
+  const activeAgent = user && focus.owner === user.id ? focus.id : '';
+  function openAgent(path: RoutePath, id: string) {
+    setFocus({ owner: user?.id || '', id });
+    navigate(path);
+  }
   const [recoveryCallback, setRecoveryCallback] = useState(
-    () => initialCallbackRef.current.isRecovery
+    () => initialCallbackRef.current.isRecovery,
   );
   const [callbackError, setCallbackError] = useState('');
 
   const [sessionLogs, setSessionLogs] = useState<SessionActivityLog[]>(() =>
-    sessionSecurityStore.loadLogs()
+    sessionSecurityStore.loadLogs(),
   );
 
   useEffect(() => {
@@ -171,7 +218,7 @@ export default function App() {
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      setIsSignedIn(Boolean(data.session));
+      setUser(data.session?.user ?? null);
 
       const pending = initialCallbackRef.current;
       if (pending.isCallback) {
@@ -200,7 +247,7 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (!active) return;
-        setIsSignedIn(Boolean(session));
+        setUser(session?.user ?? null);
 
         if (event === 'PASSWORD_RECOVERY') {
           setRecoveryCallback(true);
@@ -215,7 +262,7 @@ export default function App() {
             });
           }
         }
-      }
+      },
     );
 
     return () => {
@@ -281,7 +328,7 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    []
+    [],
   );
 
   const handleSelectDashboardTab = useCallback((nextTab: DashboardTab) => {
@@ -305,7 +352,7 @@ export default function App() {
       const updated = sessionSecurityStore.appendLogs(newLogs);
       setSessionLogs(updated);
     },
-    []
+    [],
   );
 
   const handleClearSessionLogs = useCallback(() => {
@@ -314,6 +361,26 @@ export default function App() {
   }, []);
 
   if (route === '/dashboard') {
+    if (user === undefined)
+      return (
+        <p role="status" className="p-6">
+          Loading dashboard…
+        </p>
+      );
+    if (user)
+      return (
+        <AgentDashboard
+          key={user.id}
+          user={user}
+          initialAgent={activeAgent}
+          onWorkspace={(id) => openAgent('/workspace', id)}
+          onNavigate={navigate}
+          logs={dashboardTab === 'logs'}
+          onLogs={(show) =>
+            handleSelectDashboardTab(show ? 'logs' : 'overview')
+          }
+        />
+      );
     return (
       <DashboardPage
         logs={sessionLogs}
@@ -330,7 +397,8 @@ export default function App() {
     return (
       <AccountDashboard
         onHome={() => navigate('/')}
-        onDemo={() => navigate('/dashboard')}
+        initialAgent={activeAgent}
+        onDashboard={(id) => openAgent('/dashboard', id)}
         isRecovery={recoveryCallback}
         onRecoveryComplete={() => setRecoveryCallback(false)}
         initialError={callbackError}
@@ -340,37 +408,36 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-zinc-900">
-      <Navbar activeRoute={route} onNavigate={navigate} />
+      <Navbar
+        isSignedIn={isSignedIn}
+        activeRoute={route}
+        onNavigate={navigate}
+      />
 
       <main className="flex-1">
         {route === '/' && <HomePage onNavigate={navigate} />}
 
-        {route === '/how-it-works' && (
-          <HowItWorksPage onNavigate={navigate} />
-        )}
+        {route === '/how-it-works' && <HowItWorksPage onNavigate={navigate} />}
 
         {route === '/why-flowerroot' && <WhyFlowerRootPage />}
 
         {route === '/playground' && (
           <PlaygroundPage
+            isSignedIn={isSignedIn}
             onRecordSessionLogs={handleRecordSessionLogs}
             onNavigate={navigate}
           />
         )}
 
-        {route === '/about' && (
-          <AboutPage onNavigate={navigate} />
-        )}
+        {route === '/examples' && <ExamplesPage onNavigate={navigate} />}
+        {route === '/about' && <AboutPage onNavigate={navigate} />}
 
         {route === '/docs' && (
           <DocsPage activeSlug={docSlug} onNavigate={navigate} />
         )}
       </main>
 
-      <Footer
-        onNavigate={navigate}
-        showCta={route === '/'}
-      />
+      <Footer onNavigate={navigate} />
     </div>
   );
 }

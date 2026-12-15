@@ -1,6 +1,9 @@
+import { SavedActivity } from '../components/SavedActivity';
+import { AgentOverview } from '../components/AgentOverview';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
+  Activity,
   ArrowLeft,
   Copy,
   KeyRound,
@@ -32,49 +35,15 @@ const secondaryClass =
 
 interface AccountDashboardProps {
   onHome: () => void;
-  onDemo: () => void;
+  initialAgent: string;
+  onDashboard: (id: string) => void;
   isRecovery?: boolean;
   onRecoveryComplete?: () => void;
   initialError?: string;
 }
 
 function getAuthRedirectUrl(): string {
-  if (
-    typeof window !== 'undefined' &&
-    window.location.hostname === 'localhost'
-  ) {
-    return `${window.location.origin}/dashboard`;
-  }
-  return 'https://flowerroot.ai.studio/dashboard';
-}
-
-function formatActivityOutcome(rawOutcome: string): {
-  label: string;
-  classes: string;
-} {
-  const normalized = rawOutcome.trim().toLowerCase();
-  if (normalized === 'continue') {
-    return { label: 'Continue', classes: 'bg-[#ECFDF5] text-[#065F46]' };
-  }
-  if (normalized === 'allow' || normalized === 'allowed') {
-    return { label: 'Allow', classes: 'bg-[#ECFDF5] text-[#065F46]' };
-  }
-  if (normalized === 'review') {
-    return { label: 'Review', classes: 'bg-[#FFFBEB] text-[#92400E]' };
-  }
-  if (normalized === 'redact' || normalized === 'redacted') {
-    return { label: 'Redact', classes: 'bg-[#FFFBEB] text-[#92400E]' };
-  }
-  if (normalized === 'block' || normalized === 'blocked') {
-    return { label: 'Block', classes: 'bg-[#FEF2F2] text-[#991B1B]' };
-  }
-  if (!normalized || normalized === 'unknown') {
-    return { label: 'Unknown', classes: 'bg-zinc-100 text-zinc-700' };
-  }
-  return {
-    label: rawOutcome.charAt(0).toUpperCase() + rawOutcome.slice(1),
-    classes: 'bg-zinc-100 text-zinc-700',
-  };
+  return new URL('/dashboard', window.location.origin).href;
 }
 
 interface PendingConfirmState {
@@ -86,7 +55,8 @@ interface PendingConfirmState {
 
 export function AccountDashboard({
   onHome,
-  onDemo,
+  onDashboard,
+  initialAgent,
   isRecovery = false,
   onRecoveryComplete,
   initialError = '',
@@ -94,7 +64,7 @@ export function AccountDashboard({
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset' | 'recovery'>(
-    isRecovery ? 'recovery' : 'signin'
+    isRecovery ? 'recovery' : 'signin',
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,6 +76,7 @@ export function AccountDashboard({
   const [agents, setAgents] = useState<Agent[]>([]);
   const [selected, setSelected] = useState('');
   const [keys, setKeys] = useState<AgentKey[]>([]);
+
   const [events, setEvents] = useState<SecurityEvent[]>([]);
 
   const [showCreate, setShowCreate] = useState(false);
@@ -118,9 +89,9 @@ export function AccountDashboard({
   const [keyLabel, setKeyLabel] = useState('n8n workflow');
   const [newKey, setNewKey] = useState('');
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
-  const [workspaceTab, setWorkspaceTab] = useState<'overview' | 'policies'>(
-    'overview'
-  );
+  const [workspaceTab, setWorkspaceTab] = useState<
+    'overview' | 'keys' | 'policies'
+  >('overview');
   const [policyDirty, setPolicyDirty] = useState(false);
   const [policySaving, setPolicySaving] = useState(false);
   const [pendingConfirm, setPendingConfirm] =
@@ -181,6 +152,7 @@ export function AccountDashboard({
         setRecipients('');
         setAgents([]);
         setSelected('');
+
         setKeys([]);
         setEvents([]);
         setWorkspaceTab('overview');
@@ -215,7 +187,11 @@ export function AccountDashboard({
     if (requestEpoch !== epoch.current) return;
     setAgents(data.agents);
     setSelected((old) =>
-      data.agents.some((a) => a.id === old) ? old : data.agents[0]?.id || ''
+      data.agents.some((a) => a.id === old)
+        ? old
+        : data.agents.find((a) => a.id === initialAgent)?.id ||
+          data.agents[0]?.id ||
+          '',
     );
   }
 
@@ -238,7 +214,9 @@ export function AccountDashboard({
     loadAgents()
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load agents.');
+          setError(
+            err instanceof Error ? err.message : 'Failed to load agents.',
+          );
         }
       })
       .finally(() => {
@@ -255,6 +233,7 @@ export function AccountDashboard({
     setNewKey('');
     setConfirmRevokeId(null);
     setKeys([]);
+
     setEvents([]);
     if (!selected) return;
 
@@ -264,7 +243,9 @@ export function AccountDashboard({
       .catch((err) => {
         if (active) {
           setError(
-            err instanceof Error ? err.message : 'Failed to load agent details.'
+            err instanceof Error
+              ? err.message
+              : 'Failed to load agent details.',
           );
         }
       })
@@ -287,11 +268,11 @@ export function AccountDashboard({
         prev.map((a) =>
           a.id === agentId && a.policy_version !== version
             ? { ...a, policy_version: version }
-            : a
-        )
+            : a,
+        ),
       );
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -320,7 +301,7 @@ export function AccountDashboard({
       }
       action();
     },
-    [agent, policyDirty, policySaving, session]
+    [agent, policyDirty, policySaving, session],
   );
 
   const snippet = [
@@ -342,11 +323,11 @@ export function AccountDashboard({
       if (mode === 'reset') {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(
           email,
-          { redirectTo }
+          { redirectTo },
         );
         if (resetError) throw resetError;
         setMessage(
-          'If this account exists, a password-reset link has been sent.'
+          'If this account exists, a password-reset link has been sent.',
         );
       } else if (mode === 'recovery') {
         const { error: updateError } = await supabase.auth.updateUser({
@@ -366,9 +347,7 @@ export function AccountDashboard({
         if (signUpError) throw signUpError;
         setPassword('');
         if (!data.session) {
-          setMessage(
-            'Check your email to confirm your account, then sign in.'
-          );
+          setMessage('Check your email to confirm your account, then sign in.');
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -402,9 +381,11 @@ export function AccountDashboard({
             type="button"
             className={secondaryClass}
             disabled={policySaving}
-            onClick={() => confirmNavigationIfDirty(onDemo)}
+            onClick={() =>
+              confirmNavigationIfDirty(() => onDashboard(selected))
+            }
           >
-            View demo dashboard
+            {session ? 'Dashboard' : 'View demo dashboard'}
           </button>
           {session && (
             <button
@@ -419,7 +400,7 @@ export function AccountDashboard({
                         await supabase.auth.signOut();
                       if (signOutError) throw signOutError;
                     }),
-                  'Sign out with unsaved policy changes?'
+                  'Sign out with unsaved policy changes?',
                 )
               }
             >
@@ -562,12 +543,9 @@ export function AccountDashboard({
                 <p className="text-sm text-zinc-500 mb-2">
                   {session.user.email}
                 </p>
-                <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">
-                  Your security workspace
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#112f28]">
+                  Agent workspace
                 </h1>
-                <p className="text-zinc-500 mt-2">
-                  Manage agents, connect a workflow, and review saved decisions.
-                </p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-mono text-xs text-zinc-500">
@@ -594,7 +572,7 @@ export function AccountDashboard({
                   const trimmedMailbox = mailbox.trim();
                   if (enableDraftAuth && !trimmedMailbox) {
                     setError(
-                      'Enter an allowed mailbox when email-draft authorization is enabled, or uncheck the toggle to skip.'
+                      'Enter an allowed mailbox when email-draft authorization is enabled, or uncheck the toggle to skip.',
                     );
                     setShowAuthExample(true);
                     return;
@@ -615,9 +593,10 @@ export function AccountDashboard({
                           name,
                           mailbox: enableDraftAuth ? trimmedMailbox : 'support',
                           allowed_recipients: parsedRecipients,
-                        }
+                        },
                       );
                       await loadAgents();
+                      setWorkspaceTab('overview');
                       setSelected(created.id);
                       setShowCreate(false);
                       setName('');
@@ -708,8 +687,8 @@ export function AccountDashboard({
                             </label>
                             <p className="text-xs text-zinc-500 mt-1">
                               Identifies the mailbox value sent in your
-                              workflow&apos;s tool arguments; entering it does not
-                              connect an email account.
+                              workflow&apos;s tool arguments; entering it does
+                              not connect an email account.
                             </p>
                           </div>
 
@@ -728,8 +707,8 @@ export function AccountDashboard({
                               .map((s) => s.trim())
                               .filter(Boolean).length === 0 && (
                               <p className="text-xs text-zinc-500 mt-1">
-                                Leaving approved recipients empty keeps all draft
-                                actions blocked.
+                                Leaving approved recipients empty keeps all
+                                draft actions blocked.
                               </p>
                             )}
                           </div>
@@ -805,15 +784,16 @@ export function AccountDashboard({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="text-sm font-medium text-zinc-800 flex items-center gap-3">
+                    <label className="text-sm font-medium flex items-center gap-3">
                       <span>Agent</span>
                       <select
                         aria-label="Selected agent"
                         disabled={busy || policySaving}
-                        className={`${inputClass} w-auto min-w-[200px] font-normal disabled:bg-zinc-50 disabled:text-zinc-500 disabled:cursor-not-allowed`}
+                        className={inputClass + ' min-w-[140px] max-w-[52vw]'}
                         value={selected}
                         onChange={(e) => {
-                          const nextAgentId = e.target.value;
+                          const value = e.target.value;
+                          const nextAgentId = value;
                           if (nextAgentId === selected || policySaving) return;
                           if (policyDirty) {
                             setPendingConfirm({
@@ -827,23 +807,16 @@ export function AccountDashboard({
                           setSelected(nextAgentId);
                         }}
                       >
-                        {agents.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
+                        <optgroup label="Agents">
+                          {agents.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => setWorkspaceTab('policies')}
-                      className="font-mono text-xs px-2 py-1 rounded bg-white border border-zinc-200 text-zinc-600 hover:border-[#005D42] hover:text-[#005D42] transition-colors cursor-pointer"
-                      title="Open Security Policies"
-                    >
-                      policy: {agent.policy_version}
-                    </button>
                   </div>
-
                   {workspaceTab === 'overview' && (
                     <button
                       type="button"
@@ -857,347 +830,305 @@ export function AccountDashboard({
                   )}
                 </div>
 
-                {/* Workspace Section Switcher */}
-                <div
-                  role="tablist"
-                  aria-label="Agent workspace sections"
-                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-white p-1 mb-6"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={workspaceTab === 'overview'}
-                    onClick={() => setWorkspaceTab('overview')}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                      workspaceTab === 'overview'
-                        ? 'bg-[#005D42] text-white'
-                        : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                    }`}
+                <div>
+                  {/* Workspace Section Switcher */}
+                  <div
+                    role="tablist"
+                    aria-label="Agent workspace sections"
+                    className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-white p-1 mb-6"
                   >
-                    <KeyRound size={15} aria-hidden="true" />
-                    <span>Keys &amp; Activity</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={workspaceTab === 'policies'}
-                    onClick={() => setWorkspaceTab('policies')}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                      workspaceTab === 'policies'
-                        ? 'bg-[#005D42] text-white'
-                        : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <Shield size={15} aria-hidden="true" />
-                    <span>Security Policies</span>
-                    {policyDirty && (
-                      <span
-                        className={`text-[11px] px-1.5 py-0.5 rounded font-medium ${
-                          workspaceTab === 'policies'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#FFFBEB] text-[#92400E] border border-amber-200'
-                        }`}
-                      >
-                        Unsaved
-                      </span>
-                    )}
-                  </button>
-                </div>
-
-                <div className={workspaceTab === 'policies' ? 'mb-6' : 'hidden'}>
-                  <SecurityPoliciesSection
-                    agent={agent}
-                    onPolicyVersionUpdated={handlePolicyVersionUpdated}
-                    onDirtyStateChange={setPolicyDirty}
-                    onSavingStateChange={setPolicySaving}
-                  />
-                </div>
-
-                <div className={workspaceTab === 'overview' ? '' : 'hidden'}>
-                  {/* API Keys */}
-                  <section className="rounded-xl border border-zinc-200 bg-white p-6 mb-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold text-zinc-900 flex items-center gap-2">
-                      <KeyRound size={18} aria-hidden="true" />
-                      <span>API keys</span>
-                    </h2>
-                    <span className="font-mono text-xs text-zinc-500">
-                      {activeKeyCount} / 5 active keys
-                    </span>
-                  </div>
-                  <p className="text-sm text-zinc-500 mt-2">
-                    Store keys in your workflow&apos;s credentials. Each secret
-                    is shown only once and is never saved in browser storage.
-                  </p>
-
-                  {newKey && (
-                    <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
-                      <p className="font-medium text-sm text-emerald-950 mb-2">
-                        Copy your new key before closing this message.
-                      </p>
-                      <code className="block font-mono text-sm text-emerald-950 break-all select-all bg-white/70 border border-emerald-200 rounded px-3 py-2">
-                        {newKey}
-                      </code>
-                      <div className="flex flex-wrap gap-3 mt-3">
-                        <button
-                          type="button"
-                          className={secondaryClass}
-                          onClick={() =>
-                            run(async () => {
-                              await navigator.clipboard.writeText(newKey);
-                              setMessage(
-                                'Key copied. Store it in your workflow credentials.'
-                              );
-                            })
-                          }
-                        >
-                          <Copy size={14} aria-hidden="true" />
-                          <span>Copy key</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={secondaryClass}
-                          onClick={() => setNewKey('')}
-                        >
-                          <X size={14} aria-hidden="true" />
-                          <span>I&apos;ve saved it</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <form
-                    className="flex flex-wrap gap-3 my-5"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      run(async () => {
-                        const issued = await accountApi<IssuedAgentKey>(
-                          `/agents/${selected}/keys`,
-                          'POST',
-                          { label: keyLabel }
-                        );
-                        setNewKey(issued.key);
-                        await loadDetails(selected);
-                      });
-                    }}
-                  >
-                    <input
-                      aria-label="Key label"
-                      className={`${inputClass} max-w-xs`}
-                      required
-                      maxLength={60}
-                      value={keyLabel}
-                      onChange={(e) => setKeyLabel(e.target.value)}
-                    />
                     <button
-                      type="submit"
-                      className={primaryClass}
-                      disabled={busy || !!newKey || activeKeyCount >= 5}
+                      type="button"
+                      role="tab"
+                      aria-selected={workspaceTab === 'overview'}
+                      onClick={() => setWorkspaceTab('overview')}
+                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                        workspaceTab === 'overview'
+                          ? 'bg-[#005D42] text-white'
+                          : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                      }`}
                     >
-                      Generate API key
+                      <Activity size={15} aria-hidden="true" />
+                      <span>Overview</span>
                     </button>
-                  </form>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={workspaceTab === 'keys'}
+                      onClick={() => setWorkspaceTab('keys')}
+                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                        workspaceTab === 'keys'
+                          ? 'bg-[#005D42] text-white'
+                          : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <KeyRound size={15} aria-hidden="true" />
+                      <span>API keys &amp; setup{newKey ? ' •' : ''}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={workspaceTab === 'policies'}
+                      onClick={() => setWorkspaceTab('policies')}
+                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                        workspaceTab === 'policies'
+                          ? 'bg-[#005D42] text-white'
+                          : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <Shield size={15} aria-hidden="true" />
+                      <span>Security policies</span>
+                      {policyDirty && (
+                        <span
+                          className={`text-[11px] px-1.5 py-0.5 rounded font-medium ${
+                            workspaceTab === 'policies'
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[#FFFBEB] text-[#92400E] border border-amber-200'
+                          }`}
+                        >
+                          Unsaved
+                        </span>
+                      )}
+                    </button>
+                  </div>
 
-                  <div className="divide-y divide-zinc-200">
-                    {keys.map((k) => (
-                      <div
-                        key={k.id}
-                        className="py-3 flex flex-wrap items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-zinc-900">
-                            {k.label}
+                  <div
+                    className={workspaceTab === 'policies' ? 'mb-6' : 'hidden'}
+                  >
+                    <SecurityPoliciesSection
+                      agent={agent}
+                      onPolicyVersionUpdated={handlePolicyVersionUpdated}
+                      onDirtyStateChange={setPolicyDirty}
+                      onSavingStateChange={setPolicySaving}
+                    />
+                  </div>
+
+                  <div hidden={workspaceTab !== 'keys'}>
+                    {/* API Keys */}
+                    <section className="rounded-xl border border-zinc-200 bg-white p-6 mb-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-semibold text-zinc-900 flex items-center gap-2">
+                          <KeyRound size={18} aria-hidden="true" />
+                          <span>API keys</span>
+                        </h2>
+                        <span className="font-mono text-xs text-zinc-500">
+                          {activeKeyCount} / 5 active keys
+                        </span>
+                      </div>
+                      <p className="text-sm text-zinc-500 mt-2">
+                        Store keys in your workflow&apos;s credentials. Each
+                        secret is shown only once and is never saved in browser
+                        storage.
+                      </p>
+
+                      {newKey && (
+                        <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+                          <p className="font-medium text-sm text-emerald-950 mb-2">
+                            Copy your new key before closing this message.
                           </p>
-                          <div className="flex flex-wrap items-center gap-3 mt-0.5">
-                            <code className="font-mono text-xs text-zinc-500">
-                              {k.prefix}…
-                            </code>
-                            <span
-                              className={`text-xs font-medium ${
-                                k.revoked_at
-                                  ? 'text-zinc-500'
-                                  : 'text-[#005D42]'
-                              }`}
-                            >
-                              {k.revoked_at ? 'Revoked' : 'Active'}
-                            </span>
-                            <span className="text-xs text-zinc-400">
-                              Created{' '}
-                              {new Date(k.created_at).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </div>
-
-                        {!k.revoked_at &&
-                          (confirmRevokeId === k.id ? (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
-                                disabled={busy}
-                                onClick={() =>
-                                  run(async () => {
-                                    await accountApi(
-                                      `/agents/${selected}/keys/${k.id}`,
-                                      'DELETE'
-                                    );
-                                    setConfirmRevokeId(null);
-                                    setNewKey('');
-                                    await loadDetails(selected);
-                                  })
-                                }
-                              >
-                                Confirm revoke
-                              </button>
-                              <button
-                                type="button"
-                                className={secondaryClass}
-                                disabled={busy}
-                                onClick={() => setConfirmRevokeId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
+                          <code className="block font-mono text-sm text-emerald-950 break-all select-all bg-white/70 border border-emerald-200 rounded px-3 py-2">
+                            {newKey}
+                          </code>
+                          <div className="flex flex-wrap gap-3 mt-3">
                             <button
                               type="button"
-                              className={`${secondaryClass} text-red-700`}
-                              disabled={busy}
-                              onClick={() => setConfirmRevokeId(k.id)}
+                              className={secondaryClass}
+                              onClick={() =>
+                                run(async () => {
+                                  await navigator.clipboard.writeText(newKey);
+                                  setMessage(
+                                    'Key copied. Store it in your workflow credentials.',
+                                  );
+                                })
+                              }
                             >
-                              Revoke
+                              <Copy size={14} aria-hidden="true" />
+                              <span>Copy key</span>
                             </button>
-                          ))}
+                            <button
+                              type="button"
+                              className={secondaryClass}
+                              onClick={() => setNewKey('')}
+                            >
+                              <X size={14} aria-hidden="true" />
+                              <span>I&apos;ve saved it</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <form
+                        className="flex flex-wrap gap-3 my-5"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          run(async () => {
+                            const issued = await accountApi<IssuedAgentKey>(
+                              `/agents/${selected}/keys`,
+                              'POST',
+                              { label: keyLabel },
+                            );
+                            setNewKey(issued.key);
+                            await loadDetails(selected);
+                          });
+                        }}
+                      >
+                        <input
+                          aria-label="Key label"
+                          className={`${inputClass} max-w-xs`}
+                          required
+                          maxLength={60}
+                          value={keyLabel}
+                          onChange={(e) => setKeyLabel(e.target.value)}
+                        />
+                        <button
+                          type="submit"
+                          className={primaryClass}
+                          disabled={busy || !!newKey || activeKeyCount >= 5}
+                        >
+                          Generate API key
+                        </button>
+                      </form>
+
+                      <div className="divide-y divide-zinc-200">
+                        {keys.map((k) => (
+                          <div
+                            key={k.id}
+                            className="py-3 flex flex-wrap items-center justify-between gap-3"
+                          >
+                            <div>
+                              <p className="text-sm font-medium text-zinc-900">
+                                {k.label}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-3 mt-0.5">
+                                <code className="font-mono text-xs text-zinc-500">
+                                  {k.prefix}…
+                                </code>
+                                <span
+                                  className={`text-xs font-medium ${
+                                    k.revoked_at
+                                      ? 'text-zinc-500'
+                                      : 'text-[#005D42]'
+                                  }`}
+                                >
+                                  {k.revoked_at ? 'Revoked' : 'Active'}
+                                </span>
+                                <span className="text-xs text-zinc-400">
+                                  Created{' '}
+                                  {new Date(k.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                            </div>
+
+                            {!k.revoked_at &&
+                              (confirmRevokeId === k.id ? (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      run(async () => {
+                                        await accountApi(
+                                          `/agents/${selected}/keys/${k.id}`,
+                                          'DELETE',
+                                        );
+                                        setConfirmRevokeId(null);
+                                        setNewKey('');
+                                        await loadDetails(selected);
+                                      })
+                                    }
+                                  >
+                                    Confirm revoke
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={secondaryClass}
+                                    disabled={busy}
+                                    onClick={() => setConfirmRevokeId(null)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={`${secondaryClass} text-red-700`}
+                                  disabled={busy}
+                                  onClick={() => setConfirmRevokeId(k.id)}
+                                >
+                                  Revoke
+                                </button>
+                              ))}
+                          </div>
+                        ))}
+                        {!keys.length && (
+                          <p className="text-sm text-zinc-500 pt-2">
+                            No keys yet. Generate one to connect your workflow.
+                          </p>
+                        )}
                       </div>
-                    ))}
-                    {!keys.length && (
-                      <p className="text-sm text-zinc-500 pt-2">
-                        No keys yet. Generate one to connect your workflow.
+                    </section>
+
+                    {/* Connect your workflow */}
+                    <section className="rounded-xl border border-zinc-200 bg-white p-6 mb-6">
+                      <h2 className="font-semibold text-zinc-900">
+                        Connect your workflow
+                      </h2>
+                      <button
+                        type="button"
+                        className="mt-3 text-sm text-emerald-800 font-semibold"
+                        onClick={() =>
+                          run(async () => {
+                            await navigator.clipboard.writeText(snippet);
+                            setMessage(
+                              'Copied the cURL example with a placeholder key.',
+                            );
+                          })
+                        }
+                      >
+                        Copy cURL example
+                      </button>
+                      <p className="text-sm text-zinc-500 mt-2">
+                        Use{' '}
+                        <code className="font-mono text-zinc-900">
+                          agent_id
+                        </code>{' '}
+                        set to{' '}
+                        <code className="font-mono text-zinc-900">
+                          {agent.name}
+                        </code>{' '}
+                        and your generated API key in a backend or HTTP request
+                        node. Only proceed on an explicit{' '}
+                        <code className="font-mono text-zinc-900">
+                          continue
+                        </code>{' '}
+                        decision.
                       </p>
+                      <pre className="bg-zinc-950 text-zinc-100 rounded-lg p-4 mt-4 font-mono text-xs overflow-x-auto">
+                        {snippet}
+                      </pre>
+                    </section>
+                  </div>
+                  <div hidden={workspaceTab !== 'overview'}>
+                    {!loading && !error && (
+                      <AgentOverview
+                        total={events.length}
+                        hasKey={activeKeyCount > 0}
+                        onSetup={() => setWorkspaceTab('keys')}
+                      />
+                    )}
+                    {newKey && (
+                      <button
+                        className="mb-4 text-amber-800 underline"
+                        onClick={() => setWorkspaceTab('keys')}
+                      >
+                        Return to setup to save your new key
+                      </button>
+                    )}
+                    {!loading && !error && events.length > 0 && (
+                      <SavedActivity workspace key={selected} events={events} />
                     )}
                   </div>
-                </section>
-
-                {/* Connect your workflow */}
-                <section className="rounded-xl border border-zinc-200 bg-white p-6 mb-6">
-                  <h2 className="font-semibold text-zinc-900">
-                    Connect your workflow
-                  </h2>
-                  <p className="text-sm text-zinc-500 mt-2">
-                    Use <code className="font-mono text-zinc-900">agent_id</code>{' '}
-                    set to{' '}
-                    <code className="font-mono text-zinc-900">
-                      {agent.name}
-                    </code>{' '}
-                    and your generated API key in a backend or HTTP request
-                    node. Only proceed on an explicit{' '}
-                    <code className="font-mono text-zinc-900">continue</code>{' '}
-                    decision.
-                  </p>
-                  <pre className="bg-zinc-950 text-zinc-100 rounded-lg p-4 mt-4 font-mono text-xs overflow-x-auto">
-                    {snippet}
-                  </pre>
-                  <p className="text-xs text-zinc-500 mt-3">
-                    Engine requests (<code className="font-mono">/v1/*</code>)
-                    use your agent&apos;s name; its internal UUID is only used
-                    by account management endpoints. The public Playground
-                    remains a separate demo and does not populate this history.
-                  </p>
-                </section>
-
-                {/* Saved activity */}
-                <section className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
-                  <div className="p-6 border-b border-zinc-200">
-                    <h2 className="font-semibold text-zinc-900">
-                      Saved activity
-                    </h2>
-                    <p className="text-sm text-zinc-500 mt-2">
-                      Latest {events.length} events, up to 100. Decisions
-                      persist across sessions. Raw prompts and output text are
-                      not stored. Use Refresh activity to fetch new events.
-                    </p>
-                  </div>
-
-                  {!events.length ? (
-                    <p className="p-8 text-zinc-500 text-sm">
-                      No events yet. Make your first authenticated engine
-                      request, then refresh activity.
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left border-collapse">
-                        <thead className="bg-zinc-50 text-zinc-500 border-b border-zinc-200">
-                          <tr>
-                            {['Time', 'Engine', 'Decision', 'Reason', 'Trace'].map(
-                              (heading) => (
-                                <th
-                                  className="px-5 py-3 text-xs font-medium"
-                                  key={heading}
-                                >
-                                  {heading}
-                                </th>
-                              )
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-200">
-                          {events.map((ev) => {
-                            const decisionText =
-                              ev.outcome || ev.decision || 'unknown';
-                            const outcomeBadge =
-                              formatActivityOutcome(decisionText);
-                            const detailMeta = [
-                              ev.matched_rule,
-                              ev.category,
-                              ev.tool,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ');
-
-                            return (
-                              <tr key={`${ev.trace_id}-${ev.stage}`}>
-                                <td className="px-5 py-4 whitespace-nowrap font-mono text-xs text-zinc-600">
-                                  {new Date(ev.created_at).toLocaleString()}
-                                </td>
-                                <td className="px-5 py-4 text-zinc-900 whitespace-nowrap">
-                                  <span>{ev.stage}</span>
-                                  {ev.tool && (
-                                    <span className="block font-mono text-[11px] text-zinc-500">
-                                      {ev.tool}
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-5 py-4 whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex items-center rounded px-2.5 py-0.5 text-xs font-medium ${outcomeBadge.classes}`}
-                                  >
-                                    {outcomeBadge.label}
-                                  </span>
-                                </td>
-                                <td className="px-5 py-4 text-xs text-zinc-700">
-                                  <span className="font-mono text-zinc-900">
-                                    {ev.reason_code}
-                                  </span>
-                                  {detailMeta && (
-                                    <span className="block text-[11px] text-zinc-500 mt-0.5">
-                                      {detailMeta}
-                                    </span>
-                                  )}
-                                </td>
-                                <td
-                                  className="px-5 py-4 font-mono text-xs text-zinc-600 whitespace-nowrap"
-                                  title={ev.trace_id}
-                                >
-                                  {ev.trace_id.slice(0, 8)}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
                 </div>
               </>
             )}

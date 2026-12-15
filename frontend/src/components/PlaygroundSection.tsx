@@ -81,10 +81,10 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-xl flex flex-col gap-3">
             <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
-              Inspect every decision in flight.
+              Follow a security decision
             </h2>
             <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
-              Select a scenario below to see how FlowerRoot checks inputs, proposed actions, and replies—or open the interactive Playground to test live rules.
+              Choose a scenario to trace an illustrative decision. Open the Playground to test the live rules.
             </p>
           </div>
 

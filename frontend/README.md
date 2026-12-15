@@ -1,23 +1,25 @@
 # FlowerRoot web app
 
-This React, TypeScript and Vite app includes the playground, documentation, Why FlowerRoot page and signed-in workspace. The Python API lives in the repository root.
+Use this directory for the React frontend. The repository root contains the Python API. The older web/ snapshot is retained for reference.
 
-From the repository root, use Node.js 24 and Bun to install the locked dependencies and start Vite.
+## Local development
+
+Use Node 22.17 or later in the Node 22 line and npm. From the repository root run
 
 ```sh
 cd frontend
-bun install --frozen-lockfile
+npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-Open http://127.0.0.1:3000. Run `npm run lint` for TypeScript checks and `npm run build` to produce `dist/`.
+Open http://127.0.0.1:3000. Run npm run lint and npm run build before pushing. Use a feature branch and review the preview before merging to main.
 
-## Which services receive requests?
+The public Playground and signed-in workspace default to the hosted Render API. The workspace uses Supabase Auth and writes real account changes. Use synthetic examples. Playground history stays separate from saved agent decisions.
 
-By default the app uses the hosted FlowerRoot API and Supabase Auth. Signed-in workspace changes affect real account data. The public playground calls the hosted demo API and keeps its activity in the browser. Use synthetic test data.
+To use your own services copy .env.example to .env.local, uncomment the settings and restart Vite. Set VITE_FLOWERROOT_API_URL without a trailing slash. Only use a Supabase publishable key in the browser. Keep agent, Gemini, database and service credentials on the server.
 
-To point the workspace at your own services, copy `.env.example` to `.env.local`, uncomment and set the three variables, then restart Vite. Allow the local origin in your API and configure Supabase redirect URLs as needed. The playground has a separate API address in `src/services/flowerRootApi.ts`.
+## Vercel migration
 
-Vite exposes VITE_ values to browsers. Keep agent keys, database credentials, Gemini keys and Supabase secret keys on the server.
+Select frontend as the project root and Vite as the framework. Build with npm run build and serve dist. vercel.json handles direct links.
 
-This directory is a snapshot of the Google AI Studio project. Changes here do not automatically update the hosted AI Studio app.
+Before directing users to the new site, add the exact deployed origin to FLOWERROOT_ALLOWED_ORIGINS on Render alongside the existing origin. Allow the new /dashboard callback in Supabase Auth. Check signup, recovery, sign-in, agent switching, saved events, Playground and direct navigation. Update the canonical site URL and repository links after verification. Keep the previous site available for rollback.

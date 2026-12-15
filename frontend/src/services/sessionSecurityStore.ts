@@ -435,7 +435,7 @@ export function buildLogsFromCustomScan(
 }
 
 export function computeSessionMetrics(
-  logs: SessionActivityLog[]
+  logs: Pick<SessionActivityLog, 'layer' | 'decision'>[]
 ): SessionOverviewMetrics {
   let flaggedInputs = 0;
   let blockedActions = 0;
@@ -471,7 +471,7 @@ export interface LayerActivitySummary {
 }
 
 export function computeLayerActivitySummary(
-  logs: SessionActivityLog[]
+  logs: Pick<SessionActivityLog, 'layer' | 'decision'>[]
 ): LayerActivitySummary[] {
   const layers: SessionSecurityLayer[] = [
     'Input Scanner',

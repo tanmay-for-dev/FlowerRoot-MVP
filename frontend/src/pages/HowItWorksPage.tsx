@@ -61,10 +61,10 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               Architecture &amp; Technical Guide
             </span>
             <h1 className="text-[32px] md:text-[56px] leading-[1.1] tracking-[-0.03em] font-semibold text-zinc-900 text-balance">
-              How FlowerRoot secures AI agents.
+              Where FlowerRoot fits in a workflow
             </h1>
             <p className="text-[18px] leading-[28px] text-zinc-600 text-pretty max-w-2xl">
-              An architectural guide to prompt injection risks, layered runtime inspection, deterministic tool authorization, and how FlowerRoot integrates into your existing agent loop.
+              Follow a message from input to reply. Your workflow calls the checks it needs and uses each decision to choose the next step.
             </p>
           </div>
         </div>

@@ -22,6 +22,7 @@ import {
 } from '../services/sessionSecurityStore';
 
 interface PlaygroundPageProps {
+ isSignedIn:boolean;
   onRecordSessionLogs: (logs: SessionActivityLog[]) => void;
   onNavigate: (route: RoutePath) => void;
 }
@@ -203,7 +204,7 @@ function mapBackendEvaluationToView(
 }
 
 export const PlaygroundPage: React.FC<PlaygroundPageProps> = ({
-  onRecordSessionLogs,
+  isSignedIn,onRecordSessionLogs,
   onNavigate,
 }) => {
   const [mode, setMode] = useState<'guided' | 'custom'>('guided');
@@ -687,7 +688,7 @@ export const PlaygroundPage: React.FC<PlaygroundPageProps> = ({
                   : 'Custom Testing evaluates your input live on the FlowerRoot Input Scanner rules engine; Action Authorization and Output Inspection are not run in this mode.'}
               </p>
             </div>
-            {loggedEventId && (
+            {!isSignedIn && loggedEventId && (
               <button
                 type="button"
                 onClick={() => onNavigate('/dashboard')}
@@ -1063,7 +1064,7 @@ export const PlaygroundPage: React.FC<PlaygroundPageProps> = ({
                       Evaluating scenario with FlowerRoot rules engine...
                     </span>
                     <p className="text-[13px] text-zinc-600">
-                      Waiting for response from flower-root.onrender.com. Cold-start wakeups on Render may take extra time.
+                      Waiting for the FlowerRoot API. The first request may take longer.
                     </p>
                   </div>
                 </div>
@@ -1282,7 +1283,7 @@ export const PlaygroundPage: React.FC<PlaygroundPageProps> = ({
                     Scanning custom input with FlowerRoot...
                   </span>
                   <p className="text-[13px] text-zinc-600">
-                    Waiting for response from flower-root.onrender.com. Cold-start wakeups on Render may take extra time.
+                    Waiting for the FlowerRoot API. The first request may take longer.
                   </p>
                 </div>
               </div>

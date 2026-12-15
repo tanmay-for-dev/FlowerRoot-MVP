@@ -1,4 +1,4 @@
-export type RoutePath = '/' | '/how-it-works' | '/why-flowerroot' | '/playground' | '/dashboard' | '/workspace' | '/about' | '/docs';
+export type RoutePath = '/' | '/how-it-works' | '/why-flowerroot' | '/playground' | '/dashboard' | '/workspace' | '/examples' | '/about' | '/docs';
 
 export type DocSlug =
   | 'quickstart'

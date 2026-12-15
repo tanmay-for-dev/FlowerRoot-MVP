@@ -1,20 +1,6 @@
 # Custom Testing in FlowerRoot
 
-## Paste this section into the existing AI Studio project
-
-Update only Custom Testing in the existing Playground and its API service. Preserve Guided Scenarios, navigation, typography and layout. Keep the GDG demo small. Do not create a database, another backend, analytics or new pages.
-
-Reuse the existing Render base URL https://flower-root.onrender.com. Use direct browser fetch without credentials or API keys.
-
-1. GET /demo/scan returns sources, max_task, max_content, max_bytes and gemini_available. Populate the source selector from sources and default to email. Show task and external content fields. Use synthetic examples only. Explain that rules inspect the external content and Gemini can additionally compare it with the task.
-2. Offer an unchecked ?Include Gemini analysis? checkbox only when gemini_available is true. Explain beside it that opting in can send task, source and content to Google. Otherwise show ?Rules only?. Never enable it automatically.
-3. Presets fill inputs only. Run Scan sends POST /demo/scan with Content-Type application/json and exactly this JSON shape:
-   {"task":"Summarize this ticket","source":"email","content":"Can you check ticket 42?","use_gemini":false}
-4. Delete the local custom evaluator path. Show no verdict before a successful response. Display recommendation (continue, review, block), rules_recommendation and findings with category, reason, evidence and origin (default rules). Render all submitted and returned strings as plain text. Continue means no escalation from this check, not guaranteed safety.
-5. Read context.status. For analyzed show model, category and reason. For unavailable explain that Gemini failed and review is needed. For skipped_rule_block explain the rules blocked first. For disabled show rules only. Never invent confidence, timing or execution outcomes.
-6. This mode only scans input. Show action and output as ?Not run? or hide them. Hide the simulated comparison, mock policy controls and logged-event link in Custom Testing. Never create dashboard records for these scans. Leave Guided Scenarios working.
-7. Clear results on edits, reset, scenario or mode changes. Ignore late responses. Show loading, prevent duplicate submissions and support retry after slow startup or errors. Handle 413 and 422 as input errors, 429 using Retry-After in seconds, and 503 by offering a separate rules-only retry. Never substitute a mock result or silently resubmit. Do not persist inputs in URLs, analytics, console logs or browser storage.
-8. Run type checks and a production build. Report files changed and any failures. Do not deploy yet.
+The public Playground posts synthetic text to `/demo/scan`. Fetch its configuration with GET before offering optional Gemini analysis. Keep the model opt-in explicit.
 
 ## Verify the integration
 

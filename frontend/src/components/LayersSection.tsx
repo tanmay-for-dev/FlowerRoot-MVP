@@ -11,7 +11,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
     onSelectScenario(scenario);
     const el = document.getElementById('playground');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
   };
 
@@ -23,10 +23,10 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
       <div className="max-w-6xl mx-auto flex flex-col gap-12">
         <div className="max-w-2xl flex flex-col gap-4">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
-            Three layers of protection.
+            Runtime guardrails for AI agents
           </h2>
           <p className="text-[18px] leading-[28px] text-zinc-600 text-pretty">
-            FlowerRoot checks incoming content, proposed tool actions, and outbound replies—enforcing clear boundaries at every step.
+            Use each check independently. FlowerRoot returns a decision and your workflow decides how to handle it.
           </p>
         </div>
 
@@ -46,7 +46,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
             </div>
             <div className="pt-4 border-t border-zinc-200 flex items-center justify-between gap-2">
               <span className="font-mono text-[12px] text-zinc-600">
-                Stage 1 · Input check
+                Stage 1 &middot; Input check
               </span>
               <button
                 type="button"
@@ -68,12 +68,12 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
                 Action Authorization
               </h3>
               <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
-                Checks proposed tool calls against configured policies—verifying recipients, permissions, and boundaries before execution.
+                Checks proposed tool calls against agent permissions. The hosted workspace currently supports email drafts for approved mailboxes and recipients.
               </p>
             </div>
             <div className="pt-4 border-t border-zinc-200 flex items-center justify-between gap-2">
               <span className="font-mono text-[12px] text-zinc-600">
-                Stage 2 · Tool policy
+                Stage 2 &middot; Tool policy
               </span>
               <button
                 type="button"
@@ -100,7 +100,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
             </div>
             <div className="pt-4 border-t border-zinc-200 flex items-center justify-between gap-2">
               <span className="font-mono text-[12px] text-zinc-600">
-                Stage 3 · Output check
+                Stage 3 &middot; Output check
               </span>
               <button
                 type="button"

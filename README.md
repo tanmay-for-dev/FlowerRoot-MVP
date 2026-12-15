@@ -10,7 +10,7 @@ The core idea is straightforward: **an AI agent should not automatically trust i
 
 > **Project status:** Functional MVP and demonstration environment. FlowerRoot provides security assessments and authorization decisions; the integrating application must enforce them. It is not a guarantee against every prompt-injection attack.
 
-**Explore:** [Guided backend walkthrough](https://flower-root.onrender.com/how-it-works) · [API reference](https://flower-root.onrender.com/docs) · [Google AI Studio exercise](docs/ai-studio.md)
+**Explore:** [Guided backend walkthrough](https://flower-root.onrender.com/how-it-works) · [API reference](https://flower-root.onrender.com/docs)
 
 
 ---
@@ -99,7 +99,7 @@ Content-Type: application/json
 
 The response contains a scan recommendation and findings. **This public endpoint tests input scanning only**; it does not run the Action Guard, Output Guard, tools, or a real AI agent. Public requests do not create authenticated agent history records.
 
-For frontend integration and examples, see [Custom Testing](docs/custom-playground.md) and [GDG Playground](docs/gdg-playground.md).
+For frontend integration and examples, see [Custom Testing](docs/custom-playground.md) and [workflow examples](docs/workflow-examples.md).
 
 ## Integrate FlowerRoot into an application
 
@@ -139,7 +139,7 @@ A successful HTTP response means the request was evaluated; **it does not mean t
 
 FlowerRoot also provides Python guard helpers for enforcing action and output checks before a caller executes a tool or delivers a reply. See [`guard.py`](guard.py) and the example test files for implementation details.
 
-## Google AI Studio and Gemini
+## Optional Gemini analysis
 
 The Input Scanner has a deterministic rules-based mode. When configured, **Gemini can additionally assess suspicious content in context** using the intended task and source. The model's response is validated before it can affect the recommendation.
 
@@ -148,7 +148,7 @@ The Input Scanner has a deterministic rules-based mode. When configured, **Gemin
 - Gemini analysis is optional and sends the submitted task, source, and content to Google when used.
 - The model has no tools and cannot grant action permissions.
 
-See [the AI Studio exercise](docs/ai-studio.md) for example prompts, structured-output schema, and comparison cases.
+See [the contextual analysis examples](docs/ai-studio.md) for example prompts, structured-output schema, and comparison cases.
 
 ## Technology and repository
 
@@ -222,11 +222,9 @@ FlowerRoot is an **MVP**, not a complete security guarantee. Its effectiveness d
 
 See the source and tests for exact validation limits and policy behavior. The available tests exercise component behavior; they do not establish an attack-detection success rate across real-world threats.
 
-## Project context
+## Project status
 
-Created by **Tanmay Mukherjee**, a second-year Computer Science and Engineering student, as a GDG AI Studio Hackathon project.
-
-The goal of FlowerRoot is to make security checks easier to integrate into agent-based applications, while keeping the trust boundaries and limitations clear.
+Independent MVP maintained by Tanmay Mukherjee. See the [workflow examples](frontend/src/pages/ExamplesPage.tsx) for illustrative cases and the [frontend setup](frontend/README.md) for local development.
 
 ---
 

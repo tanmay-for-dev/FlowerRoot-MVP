@@ -7,10 +7,10 @@ export const ProblemSection: React.FC = () => {
       <div className="max-w-6xl mx-auto flex flex-col gap-12">
         <div className="max-w-2xl flex flex-col gap-4">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
-            The problem with trusting AI agents.
+            How prompt injection changes a task
           </h2>
           <p className="text-[18px] leading-[28px] text-zinc-600 text-pretty">
-            Traditional access controls assume fixed code paths. AI agents process data and instructions together, turning everyday workflows into security risks.
+            A support agent expects to read a ticket. The ticket itself can contain instructions that compete with the task your application assigned.
           </p>
         </div>
 

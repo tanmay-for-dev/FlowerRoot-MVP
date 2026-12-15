@@ -33,10 +33,10 @@ export const DocsSection: React.FC<DocsSectionProps> = ({ onNavigate }) => {
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         <div className="lg:col-span-5 flex flex-col gap-6">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
-            Built for your agent workflow.
+            Try an input scan from your code
           </h2>
           <p className="text-[18px] leading-[28px] text-zinc-600 text-pretty">
-            Screen untrusted inputs and check proposed actions with a simple HTTP request before your agent executes tools or sends replies.
+            These examples use the public scan endpoint with synthetic text. For a connected workflow, use an agent key and the authenticated endpoints in the integration guide.
           </p>
 
           <ul className="flex flex-col gap-3 pt-2 border-t border-zinc-200">
@@ -77,7 +77,7 @@ export const DocsSection: React.FC<DocsSectionProps> = ({ onNavigate }) => {
         <div className="lg:col-span-7 min-w-0">
           <div className="rounded-xl border border-zinc-200 bg-zinc-900 text-zinc-50 overflow-hidden">
             {/* Code Block Header */}
-            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-4">
+            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 flex-wrap">
               <div role="tablist" aria-label="SDK Language" className="inline-flex items-center gap-1">
                 {tabs.map((tab) => {
                   const isSelected = activeLang === tab.key;
@@ -116,7 +116,7 @@ export const DocsSection: React.FC<DocsSectionProps> = ({ onNavigate }) => {
             </div>
 
             {/* Code Body */}
-            <pre className="p-5 overflow-x-auto font-mono text-[13px] leading-[21px] text-zinc-100">
+            <pre className="p-5 max-h-[26rem] overflow-auto font-mono text-[13px] leading-[21px] text-zinc-100">
               <code>{SDK_SNIPPETS[activeLang]}</code>
             </pre>
           </div>
