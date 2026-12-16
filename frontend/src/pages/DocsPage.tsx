@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
+  FlaskConical,
 } from 'lucide-react';
 import { DocSlug, RoutePath } from '../types/security';
 import {
@@ -189,6 +190,20 @@ export const DocsPage: React.FC<DocsPageProps> = ({
               {currentDoc.shortDescription}
             </p>
           </header>
+
+          <aside
+            aria-label="For testing only"
+            className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 text-sm leading-6 text-amber-950"
+          >
+            <FlaskConical size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-800" />
+            <div>
+              <strong className="font-semibold">For testing only</strong>
+              <p>
+                FlowerRoot is still in research and development and has not undergone extensive testing.
+                Use it only with sample data. Do not use it in production or business-critical workflows.
+              </p>
+            </div>
+          </aside>
 
           <div>{renderArticleContent()}</div>
 
