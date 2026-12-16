@@ -81,6 +81,8 @@ export function AccountDashboard({
 
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
+  const agentName = name.trim().replace(/ +/g, '-');
+  const validName = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/.test(agentName);
   const [showAuthExample, setShowAuthExample] = useState(false);
   const [enableDraftAuth, setEnableDraftAuth] = useState(false);
   const [mailbox, setMailbox] = useState('');
@@ -568,7 +570,7 @@ export function AccountDashboard({
                 className="rounded-xl border border-zinc-200 bg-white p-6 mb-6 space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (policySaving) return;
+                  if (policySaving || !validName) return;
                   const trimmedMailbox = mailbox.trim();
                   if (enableDraftAuth && !trimmedMailbox) {
                     setError(
@@ -590,7 +592,7 @@ export function AccountDashboard({
                         '/agents',
                         'POST',
                         {
-                          name,
+                          name: agentName,
                           mailbox: enableDraftAuth ? trimmedMailbox : 'support',
                           allowed_recipients: parsedRecipients,
                         },
@@ -625,13 +627,17 @@ export function AccountDashboard({
                   Agent name
                   <input
                     required
-                    pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*"
+                    aria-describedby="agent-name-hint"
+                    aria-invalid={!!name && !validName}
                     maxLength={60}
                     placeholder="support-assistant"
                     className={`${inputClass} mt-1 font-normal`}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
+                  <span id="agent-name-hint" aria-live="polite" className={`block mt-2 text-xs ${name && !validName ? 'text-red-700' : 'text-zinc-500'}`}>
+                    {!name ? 'Spaces become hyphens.' : !validName ? 'Start with a letter or number. Use letters, numbers, spaces, hyphens or underscores.' : agentName !== name ? <>Saved as <code>{agentName}</code></> : null}
+                  </span>
                 </label>
 
                 <div className="rounded-lg border border-zinc-200 bg-zinc-50/70">
@@ -735,7 +741,7 @@ export function AccountDashboard({
                   <button
                     type="submit"
                     className={primaryClass}
-                    disabled={busy || policySaving}
+                    disabled={busy || policySaving || !validName}
                   >
                     Save agent
                   </button>

@@ -142,6 +142,17 @@ export async function accountApi<T>(
 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 422 && Array.isArray(result.detail)) {
+      const field = result.detail[0]?.loc?.[1];
+      const validation = field === 'name'
+        ? 'Use 1–60 letters, numbers, hyphens or underscores. Start with a letter or number.'
+        : field === 'allowed_recipients'
+          ? 'Enter up to 20 valid recipient addresses.'
+          : field === 'mailbox'
+            ? 'Enter a mailbox of 1–100 characters.'
+            : 'Check the form fields and try again.';
+      throw new AccountApiError(validation, response.status);
+    }
     const message =
       typeof result.detail === 'string'
         ? result.detail
