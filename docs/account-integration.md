@@ -7,7 +7,7 @@ continue to use their own bearer keys with the existing `/v1/*` routes.
 
 1. Apply `supabase/migrations/20261212070204_account_key_management.sql`.
    This has already been applied to the existing AgentSheild project.
-2. Deploy the backend revision containing `accounts.py` and the account router.
+2. Deploy the backend revision containing `backend/app/accounts.py` and the account router.
 3. Keep the existing Render `DATABASE_URL`. The database connection must have
    permission to manage organizations, membership, agents, policies and API keys.
    Do not place this URL in the frontend.

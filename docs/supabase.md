@@ -9,8 +9,8 @@ On a fresh project, apply the SQL files in `supabase/migrations` in order and ru
 In a new PowerShell terminal at the project root, run the following commands. They leave a running Gemini demonstration alone.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-check.txt
-.\.venv\Scripts\python.exe check_supabase.py
+.\.venv\Scripts\python.exe -m pip install -r tests/requirements.txt
+.\.venv\Scripts\python.exe -m scripts.check_supabase
 ```
 
 1. Open Supabase **Connect → Session pooler**. Copy the PostgreSQL URI on port 5432. Leave the password placeholder in place.

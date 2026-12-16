@@ -137,7 +137,7 @@ The application should handle the returned recommendation as follows:
 
 A successful HTTP response means the request was evaluated; **it does not mean the action is permitted**. For action authorization, only a decision of `allow` permits execution. For output inspection, deliver only the returned `safe_content` when the result permits it.
 
-FlowerRoot also provides Python guard helpers for enforcing action and output checks before a caller executes a tool or delivers a reply. See [`guard.py`](guard.py) and the example test files for implementation details.
+FlowerRoot also provides Python guard helpers for enforcing action and output checks before a caller executes a tool or delivers a reply. See [`guard.py`](backend/services/guard.py) and the example test files for implementation details.
 
 ## Optional Gemini analysis
 
@@ -162,30 +162,33 @@ Useful files:
 
 | File or folder | Description |
 | --- | --- |
-| [`main.py`](main.py) | Authenticated FastAPI routes and demo endpoints. |
-| [`scanner.py`](scanner.py) | Local input-scanning rules. |
-| [`engine.py`](engine.py) | Policy decisions for proposed actions. |
-| [`output_guard.py`](output_guard.py) | Outgoing-text inspection. |
-| [`guard.py`](guard.py) | Helpers that enforce checks before execution or delivery. |
-| [`gemini_context.py`](gemini_context.py) | Optional model-assisted analysis. |
-| [`decision_store.py`](decision_store.py) | Authenticated decisions and event persistence. |
-| [`walkthrough.py`](walkthrough.py) | Synthetic guided scenarios. |
+| [frontend/](frontend) | Web application. |
+| [examples/](examples) | Python demo and Postman collections. |
+| [tests/](tests) | Backend test suite. |
+| [scripts/](scripts) | Database verification tools. |
+| [`main.py`](backend/app/main.py) | Authenticated FastAPI routes and demo endpoints. |
+| [`scanner.py`](backend/engines/scanner.py) | Local input-scanning rules. |
+| [`engine.py`](backend/engines/engine.py) | Policy decisions for proposed actions. |
+| [`output_guard.py`](backend/engines/output_guard.py) | Outgoing-text inspection. |
+| [`guard.py`](backend/services/guard.py) | Helpers that enforce checks before execution or delivery. |
+| [`gemini_context.py`](backend/services/gemini_context.py) | Optional model-assisted analysis. |
+| [`decision_store.py`](backend/services/decision_store.py) | Authenticated decisions and event persistence. |
+| [`walkthrough.py`](backend/walkthrough.py) | Synthetic guided scenarios. |
 | [`supabase/migrations`](supabase/migrations) | Database schema/migrations. |
 | [`docs/`](docs) | Focused setup and demonstration instructions. |
 
 ## Run the local demo
 
-The simplest local path is intentionally **database-free** and uses synthetic content. Install Python 3.10 or later, clone this repository, and run from its root:
+The simplest local path is intentionally **database-free** and uses synthetic content. Install Python 3.11 or later, clone this repository, and run from its root:
 
 ```bash
-python -m unittest -v
-python local.py
+python -m backend.local
 ```
 
 Keep that terminal open. In another terminal, run:
 
 ```bash
-python demo.py
+python -m examples.python.demo
 ```
 
 Visit `http://127.0.0.1:8765/how-it-works` to explore the guided scenarios. The demo uses mock actions and does not send real emails.
@@ -205,11 +208,18 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --host 127.0.0.1 --port 8765
 ```
 
-Stop `local.py` before starting FastAPI on the same port. The API documentation is at `http://127.0.0.1:8765/docs`.
+Stop `python -m backend.local` before starting FastAPI on the same port. The API documentation is at `http://127.0.0.1:8765/docs`.
 
-For endpoint examples, import the repository's `FlowerRoot.postman_collection.json`, `Scanner.postman_collection.json`, and `OutputGuard.postman_collection.json` files into Postman.
+For endpoint examples, import the following files from [examples/postman](examples/postman) — `FlowerRoot.postman_collection.json`, `Scanner.postman_collection.json`, and `OutputGuard.postman_collection.json` files into Postman.
 
 ## Verification and security boundaries
+
+Run the full suite from the repository root in an activated virtual environment.
+
+~~~bash
+python -m pip install -r tests/requirements.txt
+python -m pytest -q
+~~~
 
 FlowerRoot is an **MVP**, not a complete security guarantee. Its effectiveness depends on the integrated application and its policies.
 
