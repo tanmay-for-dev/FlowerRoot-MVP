@@ -1,74 +1,47 @@
-# Account integration release
+# Set up a FlowerRoot workspace
 
-The account workspace uses Supabase email/password sessions. Agent integrations
-continue to use their own bearer keys with the existing `/v1/*` routes.
+If you're using the hosted service, sign in at [FlowerRoot](https://flowerroot.vercel.app/workspace) and skip to **Connect an agent**. For a private development setup, use a separate Supabase project and synthetic data.
 
-## Deployment
+## Run your own API
 
-1. Apply `supabase/migrations/20261212070204_account_key_management.sql`.
-   This has already been applied to the existing AgentSheild project.
-2. Deploy the backend revision containing `backend/app/accounts.py` and the account router.
-3. Keep the existing Render `DATABASE_URL`. The database connection must have
-   permission to manage organizations, membership, agents, policies and API keys.
-   Do not place this URL in the frontend.
-4. The default Supabase project URL and publishable key are public configuration
-   for AgentSheild. They can be overridden using `SUPABASE_URL` and
-   `SUPABASE_PUBLISHABLE_KEY`. No service-role key is needed in the browser.
-5. Set `FLOWERROOT_ALLOWED_ORIGINS` to a comma-separated list of exact frontend
-   origins. Defaults: `https://flowerroot.ai.studio,http://localhost:3000`.
-   Add the actual AI Studio preview origin only if browser access there is needed.
-6. In Supabase Auth URL Configuration, set Site URL to
-   `https://flowerroot.ai.studio` and allow redirects to
-   `https://flowerroot.ai.studio/dashboard` and `http://localhost:3000/dashboard`.
-   Keep email confirmation enabled. Verify email delivery before opening signup
-   to judges; default mail service restrictions may require an SMTP setup.
-7. Update the AI Studio frontend from the `web` source in this branch. Run
-   `npm ci`, `npm run lint` and `npm run build` before publishing.
+1. Apply the SQL files in [supabase/migrations](../supabase/migrations) in filename order. The [demo seed](../supabase/demo/setup.sql) is only for the separate [database verification exercise](supabase.md).
+2. In Supabase Auth, configure your web app's site URL and allow the exact confirmation and recovery callback, such as `http://127.0.0.1:3000/dashboard`. Check that your test inbox receives the confirmation.
+3. Copy [.env.example](../.env.example) to `.env` at the repository root. Supply the database connection, matching Supabase URL and publishable key, and the exact frontend origin. The database role must support membership checks, agent and policy management, key creation and revocation, and event reads and writes.
+4. In an activated Python 3.12 virtual environment, run these commands from the repository root.
 
-## User flow
+```sh
+python -m pip install -r requirements.txt
+python -m pip install python-dotenv
+python -m uvicorn main:app --env-file .env --host 127.0.0.1 --port 8765
+```
 
-Open Dashboard, create an account, confirm email and sign in. Create an agent
-with a name, mailbox and optional approved draft recipients. Generate a key,
-copy it into the workflow's secret credentials, and make a `/v1/scan` request.
-Use the agent NAME as `agent_id` in engine requests. Refresh saved activity.
-Revoking a key prevents subsequent authentication with that key.
+The `--env-file` option loads the local file explicitly. Hosted deployments can set the same variables directly. The Render service starts `uvicorn main:app --host 0.0.0.0 --port $PORT` from the root. `GET /health` confirms that the process answers. It does not check the database or Gemini.
 
-The public Playground and its browser-session activity remain available through
-Demo activity. Public demo calls do not become account history.
+5. Follow the [frontend setup](../frontend/README.md). Override **all three** client settings to avoid mixing the hosted project with a local API. Use the same Supabase project on both sides.
 
-## Account endpoints
+## Connect an agent
 
-All require a verified Supabase user access token in `Authorization: Bearer …`.
-Agent keys cannot access these management endpoints.
+1. Create an agent. The saved name uses letters, digits, underscores and hyphens and starts with a letter or digit. Email draft authorization is optional. An empty recipient list permits no drafts.
+2. Generate a key and store it immediately in your workflow's credential manager. The full key is shown once. The database holds a digest and a display prefix.
+3. Make a [scan request](integration.md) and check that its trace appears in the selected agent's events. A Playground request will not populate this history.
+4. Try a phrase rule on a dedicated test agent. Save it, preview a matching message, then run a fresh authenticated scan. The preview evaluates the saved policy without writing a live event.
+5. Revoke the disposable key and confirm a new request with it fails. To rotate an active integration, verify the replacement before revoking the old key.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /account/agents | List the signed-in user's agents |
-| POST | /account/agents | Create agent and initial policy |
-| GET | /account/agents/{uuid}/keys | Read key metadata only |
-| POST | /account/agents/{uuid}/keys | Return a new secret exactly once |
-| DELETE | /account/agents/{uuid}/keys/{key_uuid} | Revoke a key |
-| GET | /account/agents/{uuid}/events?limit=100 | Latest persisted events |
+## Two kinds of credentials
 
-Agent creation accepts `{name, mailbox, allowed_recipients}`. Key creation
-accepts `{label}`. Unknown request fields are rejected. Agent ownership always
-comes from the server-verified user, never a client-supplied user ID.
+| Caller | Bearer credential | Agent identifier |
+| --- | --- | --- |
+| Web workspace, `/account/*` | Supabase user access token | Agent UUID in resource paths |
+| Workflow, `/v1/*` | Agent key | Saved agent name in `agent_id` for POST requests |
 
-## Scope and limits
+Under `/account/agents`, use GET to list and POST to create. For a specific agent, append `/{agent_id}` followed by the suffix below.
 
-- Five agents per account; five active keys per agent, 100 issued keys total.
-- Existing scanning and output rules remain unchanged.
-- Authorization supports `create_draft` with exact mailbox and recipient rules.
-  Other tools, including arbitrary invoice database writes, are blocked.
-- Initial policies are configured at agent creation; a policy editor is deferred.
-- No billing, team invitations or background approval queue.
-- History shows the latest 100 records; raw input/output content is not stored.
-- Account endpoints return `Cache-Control: no-store`; only key hashes are saved.
-- Free Render instances can sleep; frontend requests allow 75 seconds to wake.
+| Suffix | Operations |
+| --- | --- |
+| `/keys` | GET key metadata or POST a new key |
+| `/keys/{key_id}` | DELETE to revoke |
+| `/events` | GET recent decisions, 50 by default and up to 100 |
+| `/policy` | GET the active settings or POST an update with the current version |
+| `/policy/preview` | POST `task` and `content` to evaluate the saved input policy |
 
-## Release checks
-
-Run `python -m pytest -q`. Test two separate accounts, a real sign-in and email
-confirmation, agent/key creation, authenticated engine calls, refreshed history,
-revocation, and denial of cross-account reads/writes before declaring it live.
-Unit tests use a mocked database and do not replace the live end-to-end check.
+If a policy version is stale, reload the active settings and reconcile the changes before saving. For an isolated deployment check, verify that a second test account cannot access the first account's resources.

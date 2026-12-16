@@ -1,6 +1,6 @@
-# FlowerRoot in Google AI Studio
+# Compare Gemini classifications in Google AI Studio
 
-Use synthetic examples only. The classifier receives the intended task, the origin of the input and the content to inspect. It has no tools. The application checks its evidence and decides whether to continue.
+This optional experiment compares the base classifier with an input scan. It does not reproduce custom topic rules. Use synthetic examples only. The classifier receives the intended task, the origin of the input and the content to inspect. It has no tools. The application checks its evidence and decides whether to continue.
 
 ## Reproduce the prompt
 
