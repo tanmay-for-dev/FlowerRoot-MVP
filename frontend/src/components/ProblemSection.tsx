@@ -5,7 +5,7 @@ export const ProblemSection: React.FC = () => {
   return (
     <section className="py-24 border-t border-zinc-200 px-6">
       <div className="max-w-6xl mx-auto flex flex-col gap-12">
-        <div className="max-w-2xl flex flex-col gap-4">
+        <div data-reveal className="max-w-2xl flex flex-col gap-4">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
             How prompt injection changes a task
           </h2>
@@ -15,7 +15,7 @@ export const ProblemSection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 border-t border-zinc-200">
-          <div className="pt-8 pb-6 md:pr-8 md:border-r border-b md:border-b-0 border-zinc-200 flex flex-col gap-3">
+          <div data-reveal className="pt-8 pb-6 md:pr-8 md:border-r border-b md:border-b-0 border-zinc-200 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-zinc-900">
               <Code2 className="w-5 h-5 text-[#005D42] shrink-0" aria-hidden="true" />
               <h3 className="text-[18px] leading-[26px] font-semibold tracking-[-0.01em] text-zinc-900">
@@ -27,7 +27,7 @@ export const ProblemSection: React.FC = () => {
             </p>
           </div>
 
-          <div className="pt-8 pb-6 md:px-8 md:border-r border-b md:border-b-0 border-zinc-200 flex flex-col gap-3">
+          <div data-reveal className="pt-8 pb-6 md:px-8 md:border-r border-b md:border-b-0 border-zinc-200 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-zinc-900">
               <KeyRound className="w-5 h-5 text-[#005D42] shrink-0" aria-hidden="true" />
               <h3 className="text-[18px] leading-[26px] font-semibold tracking-[-0.01em] text-zinc-900">
@@ -39,7 +39,7 @@ export const ProblemSection: React.FC = () => {
             </p>
           </div>
 
-          <div className="pt-8 pb-6 md:pl-8 flex flex-col gap-3">
+          <div data-reveal className="pt-8 pb-6 md:pl-8 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-zinc-900">
               <ArrowUpRight className="w-5 h-5 text-[#005D42] shrink-0" aria-hidden="true" />
               <h3 className="text-[18px] leading-[26px] font-semibold tracking-[-0.01em] text-zinc-900">

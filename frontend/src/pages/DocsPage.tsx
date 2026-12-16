@@ -179,7 +179,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({
 
         {/* Main Readable Documentation Content */}
         <article className="w-full lg:flex-1 min-w-0 max-w-3xl flex flex-col gap-8">
-          <header className="pb-6 border-b border-zinc-200 flex flex-col gap-2.5">
+          <header className="fr-docs-heading pb-6 border-b border-zinc-200 flex flex-col gap-2.5">
             <span className="font-mono text-[11.5px] font-medium text-[#005D42]">
               {currentGroup}
             </span>

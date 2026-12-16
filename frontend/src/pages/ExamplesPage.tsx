@@ -1,3 +1,4 @@
+import { usePageReveals } from './usePageReveals';
 import { useState } from 'react';
 import type { PublicProps } from './HomePage';
 const cases = [
@@ -29,16 +30,17 @@ const cases = [
 export function ExamplesPage({ onNavigate }: PublicProps) {
   const [i, set] = useState(0);
   const [, input, decision, detail] = cases[i];
+  const root = usePageReveals();
   return (
-    <div className="fr fr-wrap">
-      <p className="fr-label">Examples / n8n + Gmail + Gemini</p>
-      <h1>Inside an AI event helpdesk</h1>
-      <p className="fr-lead">
+    <div ref={root} className="fr fr-wrap fr-motion fr-light">
+      <p data-reveal className="fr-label">Examples / n8n + Gmail + Gemini</p>
+      <h1 data-reveal>Inside an AI event helpdesk</h1>
+      <p data-reveal className="fr-lead">
         Follow an enquiry through TechNova, a sample event workflow. Each case
         shows the expected route. These are walkthroughs, with no live email
         delivery.
       </p>
-      <div className="grid md:grid-cols-[1fr_2fr] mt-10 gap-6">
+      <div data-reveal className="grid md:grid-cols-[1fr_2fr] mt-10 gap-6">
         <div className="flex flex-col gap-2">
           {cases.map(([title], j) => (
             <button

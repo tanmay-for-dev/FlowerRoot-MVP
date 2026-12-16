@@ -21,7 +21,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
       className="py-24 bg-zinc-50 border-t border-zinc-200 px-6"
     >
       <div className="max-w-6xl mx-auto flex flex-col gap-12">
-        <div className="max-w-2xl flex flex-col gap-4">
+        <div data-reveal className="max-w-2xl flex flex-col gap-4">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
             Runtime guardrails for AI agents
           </h2>
@@ -32,7 +32,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {/* Card 1 */}
-          <article className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
+          <article data-reveal className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
             <div className="flex flex-col gap-3">
               <div className="w-9 h-9 rounded-md bg-[#ECFDF5] text-[#065F46] flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" aria-hidden="true" />
@@ -59,7 +59,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
           </article>
 
           {/* Card 2 */}
-          <article className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
+          <article data-reveal className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
             <div className="flex flex-col gap-3">
               <div className="w-9 h-9 rounded-md bg-[#ECFDF5] text-[#065F46] flex items-center justify-center">
                 <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
@@ -86,7 +86,7 @@ export const LayersSection: React.FC<LayersSectionProps> = ({ onSelectScenario }
           </article>
 
           {/* Card 3 */}
-          <article className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
+          <article data-reveal className="h-full flex flex-col justify-between gap-6 p-6 rounded-xl bg-white border border-zinc-200">
             <div className="flex flex-col gap-3">
               <div className="w-9 h-9 rounded-md bg-[#ECFDF5] text-[#065F46] flex items-center justify-center">
                 <EyeOff className="w-5 h-5" aria-hidden="true" />

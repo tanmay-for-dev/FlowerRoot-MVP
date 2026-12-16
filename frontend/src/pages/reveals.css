@@ -1,0 +1,38 @@
+@media (prefers-reduced-motion: reduce) {
+  .fr-motion * { transition: none; }
+}
+
+@keyframes fr-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr-home .fr-intro > .fr > *,
+  .fr-motion .fr-revealed {
+    animation: fr-rise 560ms cubic-bezier(.22, 1, .36, 1) var(--reveal-delay, 0ms) backwards;
+  }
+  .fr-motion.fr-light .fr-revealed { animation-duration: 420ms; }
+  .fr-docs-heading { animation: fr-docs-in 260ms ease-out; }
+  @keyframes fr-docs-in {
+    from { opacity: .55; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .fr-home .fr-intro h1 { --reveal-delay: 60ms; }
+  .fr-home .fr-lead { --reveal-delay: 135ms; }
+  .fr-home .fr-intro > .fr > div { --reveal-delay: 210ms; }
+  .fr-motion .fr-pending:not(:focus-within) { opacity: 0; }
+  .fr-motion .fr-revealed:focus-within,
+  .fr-home .fr-intro > .fr > :focus-within { animation: none; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fr-home article[data-reveal] {
+      transition: translate 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .fr-home article[data-reveal]:hover {
+      translate: 0 -3px;
+      border-color: #a7cdbd;
+      box-shadow: 0 12px 30px -18px #12352e40;
+    }
+  }
+}

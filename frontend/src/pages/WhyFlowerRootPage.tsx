@@ -1,3 +1,4 @@
+import { usePageReveals } from './usePageReveals';
 import React, { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
@@ -218,10 +219,11 @@ export const WhyFlowerRootPage: React.FC = () => {
     }
   };
 
+  const root = usePageReveals();
   return (
-    <>
+    <div ref={root} className="fr-motion">
       <section className="pt-14 pb-12 border-b border-zinc-200 px-4 sm:px-6">
-        <div className="max-w-3xl mx-auto flex flex-col gap-4">
+        <div data-reveal className="max-w-3xl mx-auto flex flex-col gap-4">
           <h1 className="text-[32px] md:text-[46px] leading-[1.14] tracking-[-0.03em] font-semibold text-zinc-900 text-balance">
             Why FlowerRoot?
           </h1>
@@ -233,7 +235,7 @@ export const WhyFlowerRootPage: React.FC = () => {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 md:py-16 flex flex-col gap-12 md:gap-14">
         {QA_CATEGORIES.map((category) => (
-          <section
+          <section data-reveal
             key={category.id}
             aria-labelledby={`heading-${category.id}`}
             className="flex flex-col gap-4"
@@ -312,6 +314,6 @@ export const WhyFlowerRootPage: React.FC = () => {
           </section>
         ))}
       </div>
-    </>
+    </div>
   );
 };

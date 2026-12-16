@@ -78,7 +78,7 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
   return (
     <section id="playground" className="py-24 border-t border-zinc-200 px-6">
       <div className="max-w-6xl mx-auto flex flex-col gap-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div data-reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-xl flex flex-col gap-3">
             <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
               Follow a security decision
@@ -131,7 +131,7 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
         <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 md:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch">
             {/* Step 1: Input */}
-            <div className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
+            <div data-reveal className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-zinc-600">
                   1. Agent Context
@@ -147,7 +147,7 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
             </div>
 
             {/* Step 2: Input Scanner */}
-            <div className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
+            <div data-reveal className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-zinc-600">
                   2. Input Scanner
@@ -163,7 +163,7 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
             </div>
 
             {/* Step 3: Policy Check */}
-            <div className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
+            <div data-reveal className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-zinc-200">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-zinc-600">
                   3. Policy Check
@@ -179,7 +179,7 @@ export const PlaygroundSection: React.FC<PlaygroundSectionProps> = ({
             </div>
 
             {/* Step 4: Outcome */}
-            <div className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-[#005D42]">
+            <div data-reveal className="flex flex-col justify-between gap-4 p-5 rounded-md bg-white border border-[#005D42]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-zinc-900">
                   4. Outcome

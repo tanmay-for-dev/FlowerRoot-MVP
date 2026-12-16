@@ -1,3 +1,4 @@
+import { usePageReveals } from './usePageReveals';
 import React from 'react';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { RoutePath } from '../types/security';
@@ -8,11 +9,12 @@ interface AboutPageProps {
 }
 
 export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
+  const root = usePageReveals();
   return (
-    <>
+    <div ref={root} className="fr-motion">
       {/* Page Intro Header */}
       <section className="pt-16 pb-14 border-b border-emerald-900/10 px-6 bg-gradient-to-br from-[#f6f9f4] to-[#e1f2e8]">
-        <div className="max-w-4xl mx-auto sm:px-6 flex flex-col gap-4">
+        <div data-reveal className="max-w-4xl mx-auto sm:px-6 flex flex-col gap-4">
           <span className="fr-label">AI workflow security</span>
           <h1 className="text-[32px] md:text-[56px] leading-[1.12] tracking-[-0.03em] font-extrabold text-[#112f28] text-balance">
             About FlowerRoot
@@ -27,7 +29,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
 
       {/* Main Editorial Content */}
       <article className="max-w-4xl mx-auto px-6 py-14 flex flex-col gap-10 text-zinc-600 leading-7 [&_section]:space-y-4 [&_h2]:font-extrabold [&_h2]:text-[#112f28] [&_h2]:text-2xl sm:[&_h2]:text-3xl [&_h2]:tracking-tight [&_strong]:text-zinc-900 [&_hr]:border-zinc-200">
-        <section>
+        <section data-reveal>
           <h2>Why FlowerRoot exists</h2>
           <p>
             Consider a support assistant that reads a ticket and prepares a
@@ -47,7 +49,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </p>
         </section>
         <hr />
-        <section>
+        <section data-reveal>
           <h2>How the guardrails work together</h2>
           <p>
             The <strong>Input Scanner</strong> checks external text for attempts
@@ -75,7 +77,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </button>
         </section>
         <hr />
-        <section>
+        <section data-reveal>
           <h2>How the project has evolved</h2>
           <p>
             FlowerRoot started with a rules engine and HTTP endpoints. The
@@ -99,7 +101,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </aside>
         </section>
         <hr />
-        <section>
+        <section data-reveal>
           <h2>Under the hood</h2>
           <p>
             The React and TypeScript interface connects to a Python API built
@@ -120,7 +122,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </p>
         </section>
         <hr />
-        <section>
+        <section data-reveal>
           <h2>Current scope and next steps</h2>
           <p>
             The hosted workspace supports custom input rules and protected
@@ -133,7 +135,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             application permissions in place and test how your workflow handles
             review, block and error responses.
           </p>
-          <div className="flex flex-wrap items-center gap-6 pt-3 font-semibold text-emerald-800">
+          <div data-reveal className="flex flex-wrap items-center gap-6 pt-3 font-semibold text-emerald-800">
             <button
               onClick={() => onNavigate('/playground')}
               className="fr-primary"
@@ -152,6 +154,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </div>
         </section>
       </article>
-    </>
+    </div>
   );
 };

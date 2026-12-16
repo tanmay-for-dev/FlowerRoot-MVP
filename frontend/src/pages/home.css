@@ -22,6 +22,3 @@
 .fr-home h3 { font-weight: 700; }
 .fr-home #dashboard-preview > div > div { box-shadow: 0 16px 48px -26px #0a422e55; }
 .fr-home #documentation [role=tablist] { flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) {
-  .fr-home * { transition: none; }
-}

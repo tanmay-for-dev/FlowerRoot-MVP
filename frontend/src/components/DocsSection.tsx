@@ -31,7 +31,7 @@ export const DocsSection: React.FC<DocsSectionProps> = ({ onNavigate }) => {
       className="scroll-mt-16 py-24 bg-zinc-50 border-t border-zinc-200 px-6"
     >
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <div className="lg:col-span-5 flex flex-col gap-6">
+        <div data-reveal className="lg:col-span-5 flex flex-col gap-6">
           <h2 className="text-[28px] md:text-[36px] leading-[1.18] tracking-[-0.025em] font-semibold text-zinc-900 text-balance">
             Try an input scan from your code
           </h2>
@@ -74,7 +74,7 @@ export const DocsSection: React.FC<DocsSectionProps> = ({ onNavigate }) => {
           )}
         </div>
 
-        <div className="lg:col-span-7 min-w-0">
+        <div data-reveal className="lg:col-span-7 min-w-0">
           <div className="rounded-xl border border-zinc-200 bg-zinc-900 text-zinc-50 overflow-hidden">
             {/* Code Block Header */}
             <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 flex-wrap">

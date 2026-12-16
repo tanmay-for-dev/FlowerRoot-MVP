@@ -1,3 +1,4 @@
+import { usePageReveals } from './usePageReveals';
 import React, { useState } from 'react';
 import {
   Mail,
@@ -51,12 +52,13 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
     return 'bg-zinc-100 text-zinc-600';
   };
 
+  const root = usePageReveals();
   return (
-    <>
+    <div ref={root} className="fr-motion">
       {/* Page Intro Header */}
       <section className="pt-14 pb-12 border-b border-zinc-200 px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-3xl flex flex-col gap-4">
+          <div data-reveal className="max-w-3xl flex flex-col gap-4">
             <span className="font-mono text-[12px] text-[#005D42]">
               Architecture &amp; Technical Guide
             </span>
@@ -102,7 +104,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
         <article className="w-full lg:flex-1 min-w-0 max-w-3xl flex flex-col gap-16">
           {/* 01 — Understanding the problem */}
           <section id="sec-01" className="scroll-mt-24 flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 01 — Understanding the problem
               </span>
@@ -111,13 +113,13 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               Language models do not naturally separate the developer’s rules from the text they are asked to read. When an AI agent reads an external email, document, or web page, hidden commands inside that content can hijack what the agent does next. This is called{' '}
               <strong className="text-zinc-900 font-semibold">prompt injection</strong>.
             </p>
 
             {/* Annotated Email Example */}
-            <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
+            <div data-reveal className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
               <div className="px-4 py-3 bg-zinc-50 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-3">
                 <span className="font-mono text-[12px] text-zinc-900">
                   Incoming Support Email · Ticket #4912
@@ -140,7 +142,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </div>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               To a human reader, the second paragraph is clearly an untrusted note. To an unguarded AI agent, both paragraphs look like text in the same conversation—and the agent may follow the hidden instruction to forward confidential data.
             </p>
           </section>
@@ -149,7 +151,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 02 — Why AI agents are vulnerable */}
           <section id="sec-02" className="scroll-mt-24 flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 02 — Why AI agents are vulnerable
               </span>
@@ -158,14 +160,14 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               AI agents are useful precisely because they connect to real systems—reading emails, searching documents, querying databases, and calling external APIs. Every external source feeds untrusted text directly into the model’s context window alongside your system prompt.
             </p>
 
             {/* Compact Diagram */}
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-                <div className="flex flex-col gap-2.5">
+                <div data-reveal className="flex flex-col gap-2.5">
                   <div className="px-3.5 py-2.5 rounded-md bg-white border border-zinc-200 flex items-center gap-2.5">
                     <Mail className="w-[18px] h-[18px] text-zinc-500 shrink-0" aria-hidden="true" />
                     <span className="text-[13px] font-medium text-zinc-900">Email</span>
@@ -180,7 +182,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center justify-center gap-2 py-4 px-5 rounded-xl bg-white border border-zinc-900 text-center">
+                <div data-reveal className="flex flex-col items-center justify-center gap-2 py-4 px-5 rounded-xl bg-white border border-zinc-900 text-center">
                   <Bot className="w-[22px] h-[22px] text-[#005D42]" aria-hidden="true" />
                   <span className="text-[15px] font-medium text-zinc-900">AI Agent</span>
                   <span className="text-[13px] text-zinc-600">
@@ -188,7 +190,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-2.5">
+                <div data-reveal className="flex flex-col gap-2.5">
                   <div className="px-3.5 py-2.5 rounded-md bg-white border border-zinc-200 flex items-center gap-2.5">
                     <Send className="w-[18px] h-[18px] text-zinc-500 shrink-0" aria-hidden="true" />
                     <span className="text-[13px] font-medium text-zinc-900">Send Email / Slack</span>
@@ -205,7 +207,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </div>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               <strong className="text-zinc-900 font-semibold">
                 Why stronger system prompts are not enough:
               </strong>{' '}
@@ -217,7 +219,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 03 — Where FlowerRoot fits */}
           <section id="sec-03" className="scroll-mt-24 flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 03 — Where FlowerRoot fits
               </span>
@@ -226,7 +228,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               FlowerRoot sits as a security inspection layer integrated into your existing AI workflow. Your application sends requests to FlowerRoot at key checkpoints, and{' '}
               <strong className="text-zinc-900 font-semibold">
                 the integrating application enforces FlowerRoot’s decisions
@@ -236,36 +238,36 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2 text-center">
-                <div className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-600">
+                <div data-reveal className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-600">
                   External content
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
+                <div data-reveal className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
                   Input Scanner
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
+                <div data-reveal className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
                   AI Agent
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
+                <div data-reveal className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
                   Action Authorization
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
+                <div data-reveal className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
                   Permitted Tool Execution
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
+                <div data-reveal className="px-3 py-2 rounded bg-[#ECFDF5] border border-[#005D42] text-[11px] font-medium text-[#065F46]">
                   Output Inspector
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                <div className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
+                <div data-reveal className="px-3 py-2 rounded bg-white border border-zinc-200 text-[11px] font-medium text-zinc-900">
                   Final Response
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-zinc-200 flex items-center gap-2 text-zinc-600">
+              <div data-reveal className="pt-4 border-t border-zinc-200 flex items-center gap-2 text-zinc-600">
                 <ReceiptText className="w-[18px] h-[18px] text-[#005D42] shrink-0" aria-hidden="true" />
                 <span className="text-[13px]">
                   Public Playground history is{' '}
@@ -279,7 +281,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 04 — Three layers of protection */}
           <section id="sec-04" className="scroll-mt-24 flex flex-col gap-10">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 04 — Three layers of protection
               </span>
@@ -289,7 +291,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
             </div>
 
             {/* Layer 1 */}
-            <div className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
+            <div data-reveal className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-[18px] font-semibold text-zinc-900">
                   1. Input Scanner
@@ -356,7 +358,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
             </div>
 
             {/* Layer 2 */}
-            <div className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
+            <div data-reveal className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-[18px] font-semibold text-zinc-900">
                   2. Action Authorization
@@ -420,7 +422,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
             </div>
 
             {/* Layer 3 */}
-            <div className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
+            <div data-reveal className="flex flex-col gap-4 pb-8 border-b border-zinc-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-[18px] font-semibold text-zinc-900">
                   3. Output Inspector
@@ -482,7 +484,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
             </div>
 
             {/* Agent-specific security policies */}
-            <div className="flex flex-col gap-3">
+            <div data-reveal className="flex flex-col gap-3">
               <h3 className="text-[18px] font-semibold text-zinc-900">
                 Agent-specific security policies
               </h3>
@@ -501,7 +503,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 05 — Follow an attack through FlowerRoot */}
           <section id="sec-05" className="scroll-mt-24 flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 05 — Follow an attack through FlowerRoot
               </span>
@@ -513,7 +515,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </p>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 flex flex-col gap-6">
+            <div data-reveal className="rounded-xl border border-zinc-200 bg-white p-6 flex flex-col gap-6">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
                 <span className="font-mono text-[12px] text-zinc-900">
                   {currentStep.label}
@@ -585,7 +587,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 06 — Why multiple layers matter */}
           <section id="sec-06" className="scroll-mt-24 flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 06 — Why multiple layers matter
               </span>
@@ -594,13 +596,13 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               No single text classifier catches every phrasing of a prompt injection. By separating{' '}
               <em>what enters the model</em>, <em>what tools the model can call</em>, and{' '}
               <em>what data leaves the system</em>, FlowerRoot adds defense in depth so a miss at one layer is less likely to become a security incident.
             </p>
 
-            <div className="rounded-xl border border-zinc-200 bg-white overflow-x-auto">
+            <div data-reveal className="rounded-xl border border-zinc-200 bg-white overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50">
@@ -646,7 +648,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 07 — Under the hood */}
           <section id="sec-07" className="scroll-mt-24 flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 07 — Under the hood
               </span>
@@ -655,7 +657,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 divide-y divide-zinc-200 bg-white">
+            <div data-reveal className="rounded-xl border border-zinc-200 divide-y divide-zinc-200 bg-white">
               {[
                 {
                   title: 'Rule-based detection',
@@ -702,7 +704,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 08 — Capabilities and limitations */}
           <section id="sec-08" className="scroll-mt-24 flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 08 — Capabilities and limitations
               </span>
@@ -711,10 +713,10 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </h2>
             </div>
 
-            <p className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
+            <p data-reveal className="text-[15px] leading-[24px] text-zinc-600 text-pretty">
               FlowerRoot is designed to reduce risk across AI agent workflows, but no security layer can guarantee complete protection against every possible attack.
             </p>
-            <ul className="list-disc pl-5 flex flex-col gap-2 text-[15px] leading-[24px] text-zinc-600">
+            <ul data-reveal className="list-disc pl-5 flex flex-col gap-2 text-[15px] leading-[24px] text-zinc-600">
               <li>
                 <strong className="text-zinc-900 font-semibold">Detection errors:</strong>{' '}
                 Both rule-based and model-based scanners can produce false positives or miss novel phrasing.
@@ -738,7 +740,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
 
           {/* 09 — Try it yourself */}
           <section id="sec-09" className="scroll-mt-24 flex flex-col gap-6 pb-8">
-            <div className="flex flex-col gap-2">
+            <div data-reveal className="flex flex-col gap-2">
               <span className="font-mono text-[12px] text-[#005D42]">
                 09 — Try it yourself
               </span>
@@ -750,7 +752,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div data-reveal className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => onNavigate('/playground')}
@@ -769,6 +771,6 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
           </section>
         </article>
       </div>
-    </>
+    </div>
   );
 };

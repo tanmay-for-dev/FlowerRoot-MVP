@@ -51,7 +51,7 @@ export const DashboardPreview: React.FC<DashboardPreviewProps> = ({
 
   return (
     <section id="dashboard-preview" className="pb-24 px-6">
-      <div className="max-w-6xl mx-auto">
+      <div data-reveal className="max-w-6xl mx-auto">
         <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
           {/* Top Bar */}
           <div className="px-5 py-3.5 bg-zinc-50 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
