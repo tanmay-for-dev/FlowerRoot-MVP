@@ -1,6 +1,6 @@
 # FlowerRoot web app
 
-Use this directory for the React frontend. The repository root contains the Python API. The older web/ snapshot is retained for reference.
+Use this directory for the React frontend. The repository root contains the Python API.
 
 ## Local development
 
