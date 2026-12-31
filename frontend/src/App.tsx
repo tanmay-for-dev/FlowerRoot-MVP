@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { PlaygroundScrollPortal } from './components/PlaygroundScrollPortal';
 import { HomePage } from './pages/HomePage';
 const HowItWorksPage = React.lazy(() =>
   import('./pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })),
@@ -10,9 +11,16 @@ const WhyFlowerRootPage = React.lazy(() =>
     default: m.WhyFlowerRootPage,
   })),
 );
-const PlaygroundPage = React.lazy(() =>
-  import('./pages/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage })),
-);
+const importPlaygroundPage = () =>
+  import('./pages/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage }));
+let playgroundPagePromise: ReturnType<typeof importPlaygroundPage> | null = null;
+function preloadPlaygroundPage() {
+  if (!playgroundPagePromise) {
+    playgroundPagePromise = importPlaygroundPage();
+  }
+  return playgroundPagePromise;
+}
+const PlaygroundPage = React.lazy(preloadPlaygroundPage);
 const AgentDashboard = React.lazy(() => import('./pages/AgentDashboard'));
 const DashboardPage = React.lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
@@ -292,16 +300,38 @@ function Application() {
     }
   }, [route, docSlug]);
 
+  const [backReturnToken, setBackReturnToken] = useState(0);
+
   useEffect(() => {
-    const onPopState = () => {
-      setLocationState(parseLocationFromPath(window.location.pathname));
+    const onPopState = (event: PopStateEvent) => {
+      const next = parseLocationFromPath(window.location.pathname);
+      setLocationState(next);
+      const state = event.state as { frPortalOrigin?: boolean } | null;
+      if (next.route !== '/playground' && state?.frPortalOrigin) {
+        setBackReturnToken((count) => count + 1);
+      } else {
+        setBackReturnToken(0);
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const pendingInstantScrollTopRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!pendingInstantScrollTopRef.current) return;
+    pendingInstantScrollTopRef.current = false;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [route, docSlug]);
+
   const navigate = useCallback(
-    (nextRoute: RoutePath, hash?: string, nextDocSlug?: DocSlug) => {
+    (
+      nextRoute: RoutePath,
+      hash?: string,
+      nextDocSlug?: DocSlug,
+      scrollBehavior: 'smooth' | 'instant' = 'smooth',
+    ) => {
       const targetSlug = nextDocSlug ?? 'quickstart';
       const basePath =
         nextRoute === '/docs' ? `/docs/${targetSlug}` : nextRoute;
@@ -311,6 +341,11 @@ function Application() {
         window.history.pushState({}, '', url);
       }
 
+      if (!hash && scrollBehavior === 'instant') {
+        pendingInstantScrollTopRef.current = true;
+      }
+
+      setBackReturnToken(0);
       setLocationState({
         route: nextRoute,
         docSlug: targetSlug,
@@ -324,11 +359,35 @@ function Application() {
             target.scrollIntoView({ behavior: 'smooth' });
           }
         }, 60);
-      } else {
+      } else if (scrollBehavior !== 'instant') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
     [],
+  );
+
+  const handleEnterPlaygroundFromPortal = useCallback(
+    (scrollBehavior: 'smooth' | 'instant') => {
+      if (scrollBehavior === 'instant') {
+        const originPath = window.location.pathname;
+        void preloadPlaygroundPage().finally(() => {
+          if (window.location.pathname === originPath) {
+            const existingState =
+              window.history.state && typeof window.history.state === 'object'
+                ? window.history.state
+                : {};
+            window.history.replaceState(
+              { ...existingState, frPortalOrigin: true },
+              '',
+            );
+            navigate('/playground', undefined, undefined, 'instant');
+          }
+        });
+      } else {
+        navigate('/playground', undefined, undefined, 'smooth');
+      }
+    },
+    [navigate],
   );
 
   const handleSelectDashboardTab = useCallback((nextTab: DashboardTab) => {
@@ -438,6 +497,17 @@ function Application() {
       </main>
 
       <Footer onNavigate={navigate} />
+
+      {route !== '/playground' && (
+        <PlaygroundScrollPortal
+          activeRoute={route}
+          backReturnToken={backReturnToken}
+          onEnterPlayground={handleEnterPlaygroundFromPortal}
+          onPreloadPlayground={() => {
+            void preloadPlaygroundPage();
+          }}
+        />
+      )}
     </div>
   );
 }
